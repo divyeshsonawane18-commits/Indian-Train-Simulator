@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 260" role="img" aria-label="Gujarat Express WAP-7">
+<defs>
+ <linearGradient id="gjBody" x1="0" y1="0" x2=".17" y2="1"><stop stop-color="#997d5a"/><stop offset=".17" stop-color="#efe7ca"/><stop offset=".31" stop-color="#fff8dd"/><stop offset=".66" stop-color="#d6d0bf"/><stop offset=".77" stop-color="#eee1bf"/><stop offset="1" stop-color="#a1a297"/></linearGradient>
+ <linearGradient id="gjFace" x1=".6" y1="0" x2=".51" y2="1"><stop stop-color="#7a7975"/><stop offset=".085" stop-color="#e5d6ba"/><stop offset=".21" stop-color="#fff4d8"/><stop offset=".83" stop-color="#fdf6da"/><stop offset="1" stop-color="#b8b1a5"/></linearGradient>
+ <linearGradient id="gjGlass" x2=".18" y2="1"><stop stop-color="#81a6c7"/><stop offset=".21" stop-color="#193646"/><stop offset=".77" stop-color="#0f202c"/><stop offset="1" stop-color="#527a99"/></linearGradient>
+ <linearGradient id="gjRoof" x2=".06" y2="1"><stop stop-color="#d0d9e0"/><stop offset=".39" stop-color="#545856"/><stop offset="1" stop-color="#1f2a31"/></linearGradient>
+ <linearGradient id="gjFoot" x2=".18" y2="1"><stop stop-color="#4a4a44"/><stop offset=".48" stop-color="#151f29"/><stop offset=".73" stop-color="#28333c"/><stop offset="1" stop-color="#10141f"/></linearGradient>
+ <linearGradient id="gjStripe" x2=".65" y2=".14"><stop stop-color="#99201a"/><stop offset=".8" stop-color="#d3381d"/><stop offset="1" stop-color="#f45320"/></linearGradient>
+ <radialGradient id="gjL"><stop stop-color="#fff"/><stop offset=".33" stop-color="#ffefb0"/><stop offset=".55" stop-color="#fea226" stop-opacity=".5"/><stop offset="1" stop-color="#ffab30" stop-opacity="0"/></radialGradient>
+ <g id="gjAxle"><circle r="20" fill="#151922" stroke="#6d7687" stroke-width="2"/><circle r="14" fill="#2b2e31" stroke="#0a0e15" stroke-width="4"/><circle r="9" fill="#465566"/><circle r="5" fill="#98989b"/></g>
+ <g id="gjV"><rect width="50" height="23" fill="#172329" stroke="#918c7f" stroke-width="2"/><path d="M0 3H50M0 7H50M0 11H50M0 15H50M0 19H50M8 0V23M42 0V23" stroke="#a6aaab" stroke-width="1.9"/></g>
+ <g id="gjW"><rect width="65" height="49" rx="8" fill="url(#gjGlass)" stroke="#142430" stroke-width="5"/><path d="M5 42L19 2H32L23 45M31 45L48 3H52L40 45" opacity=".21" fill="#b5e0ff"/>
+ <path d="M6 1V48M13 1V48M20 1V48M27 1V48M34 1V48M41 1V48M48 1V48M55 1V48M62 1V48M0 15H65M0 32H65" stroke="#657a86" stroke-width="1.6"/>
+ <path d="M8 2L29 29M17 33L50 24" stroke="#0b171e" stroke-width="3" fill="none"/><path d="M0 2H65" stroke="#021220" stroke-width="5"/></g>
+ <g id="gjBuffer"><path fill="#1a2026" d="M-18 -15H1V14H-18Z"/><circle r="15" fill="#191e22" stroke="#7a7971" stroke-width="2"/><circle r="11" fill="#333c43" stroke="#13191e" stroke-width="1.6"/></g>
+</defs>
+<path fill="#0a1017" d="M0 155L425 157 425 218 320 233 0 187Z"/>
+<path fill="url(#gjFoot)" stroke="#626c78" d="M0 161L406 166 406 214 334 223 282 215 170 201 135 189 0 180Z"/>
+<use href="#gjAxle" transform="translate(28 180) scale(.72)"/><use href="#gjAxle" transform="translate(158 196)"/><use href="#gjAxle" transform="translate(215 202)"/><use href="#gjAxle" transform="translate(271 209)"/>
+<path fill="url(#gjFoot)" stroke="#4d5356" stroke-width="2" d="M0 163L319 184 315 210 274 207 260 194 223 191 194 198 169 195 163 188 137 190 98 182 87 192 0 182Z"/>
+<path d="M0 173L98 182M138 190L305 207" fill="none" stroke="#7e8285" stroke-width="4"/>
+<path stroke="#191f24" stroke-width="6" d="M167 182L161 199M215 183L215 205M261 190L269 214"/>
+<g fill="#828789" stroke="#121c20" stroke-width="3">
+<rect x="146" y="188" width="23" height="16" rx="4"/><rect x="204" y="195" width="23" height="16" rx="4"/><rect x="259" y="201" width="23" height="16" rx="4"/></g>
+<path stroke="#91979b" stroke-width="3" d="M60 178V196M76 178V197M59 192L78 194M232 174V217M251 176V219M232 202L251 204M232 213L251 215"/>
+<!-- Pantograph, insulators and roof ventilators -->
+<path d="M0 67L106 58 133 68 0 84Z" fill="url(#gjRoof)" stroke="#828588" stroke-width="2"/>
+<path d="M11 58V76M34 57V74M72 55V74M143 49V68M170 49V64M230 44V60M252 42V61" stroke="#a55330" stroke-width="8" stroke-dasharray="3 1"/>
+<path d="M0 59L107 48M112 55L268 39" fill="none" stroke="#b27348" stroke-width="4"/>
+<path d="M123 48L214 11 254 45M140 45L220 11 269 42" fill="none" stroke="#ec713c" stroke-linejoin="round" stroke-width="4"/>
+<path d="M144 40L227 10M172 43L201 14 257 41" fill="none" stroke="#843c29" stroke-width="2"/>
+<path d="M192 14L201 7H256L268 14" stroke="#a3978d" stroke-width="4" fill="none"/>
+<path d="M302 48L308 39H340L345 44M383 44L395 38 418 43 416 50" fill="#a0a0a0" stroke="#565550" stroke-width="2"/>
+<path fill="url(#gjRoof)" d="M0 75L293 43 420 39 445 60 443 85 0 101Z"/>
+<path fill="url(#gjBody)" d="M0 84L284 56 297 65 315 188 0 162Z"/>
+<path fill="#fcf3d7" d="M0 81L285 52 282 62 0 89Z"/>
+<path fill="url(#gjStripe)" d="M0 131L307 129 309 149 0 145Z"/>
+<path stroke="#9b2622" stroke-width="2.5" d="M0 147L312 152"/>
+<path d="M0 158L313 182 313 191 0 164Z" fill="#813a29"/>
+<g transform="matrix(1 -.09 0 1 0 91)">
+<use href="#gjV" transform="scale(.78 .62)"/><use href="#gjV" transform="translate(46 .3) scale(.81 .65)"/><use href="#gjV" transform="translate(93 .3) scale(.84 .66)"/><use href="#gjV" transform="translate(142 .3) scale(.9 1.56)"/>
+</g>
+<text x="4" y="127" font-size="13.2" font-weight="900" font-family="Arial,sans-serif" transform="skewY(-3)" fill="#232b2b" textLength="131" lengthAdjust="spacingAndGlyphs">INDIAN RAILWAYS</text>
+<text x="58" y="160" font-size="12" font-weight="900" font-family="Arial,sans-serif" fill="#20272a">37826</text>
+<path fill="none" stroke="#403e38" stroke-width="2.8" d="M197 74L235 71 239 171 200 169Z"/>
+<path fill="url(#gjGlass)" stroke="#252320" stroke-width="4" d="M204 79L229 76 230 116 205 117ZM246 74L277 72 286 115 248 116Z"/>
+<path fill="#d1edf9" opacity=".27" d="M209 81L221 78 209 108ZM264 74L276 73 257 113H250Z"/>
+<path stroke="#696b68" stroke-width="5" d="M192 111L193 169M243 117L247 172"/>
+<path stroke="#eceee7" stroke-width="2.3" d="M191 108L192 167M242 116L246 169"/>
+<path fill="url(#gjFace)" stroke="#a49981" stroke-width="1.5" d="M280 58L301 45 414 40 442 53 453 185 307 189Z"/>
+<path fill="#d14622" d="M294 129L448 126 449 148 299 151Z"/>
+<path d="M300 153L450 150" stroke="#9b291b" stroke-width="2"/>
+<path d="M291 63L438 58" stroke="#958e7d" stroke-width="3.5"/>
+<g transform="matrix(.96 -.03 .12 1 294 69)"><use href="#gjW"/><use href="#gjW" transform="translate(77 0)"/></g>
+<path d="M368 45H386L389 57H364Z" fill="#1e221d"/>
+<path fill="#fff" d="M366 116H388V129H366Z"/><path fill="#ef8022" d="M366 116H388V120H366Z"/><path fill="#14974c" d="M366 125H388V129H366Z"/><circle fill="#172841" cx="377" cy="122.5" r="2.3"/>
+<path fill="#2a2b26" stroke="#737976" d="M305 126H320L323 150H308ZM428 123H443L445 146H430Z"/>
+<circle cx="314" cy="133" r="4" fill="#f55927"/><circle cx="436" cy="129" r="4" fill="#f55927"/>
+<circle cx="315" cy="143" r="3.8" fill="#fffeea"/><circle cx="437" cy="140" r="3.8" fill="#fffeea"/>
+<text fill="#111719" font-family="Arial,sans-serif" font-size="14" font-weight="900" x="311" y="174">WAP 7</text>
+<text fill="#111719" font-family="Arial,sans-serif" font-size="15" font-weight="900" x="400" y="172">37826</text>
+<rect x="358" y="128" width="43" height="23" rx="4" fill="#1b1b1c" stroke="#67655c" stroke-width="2"/>
+<circle cx="370" cy="139" r="27" fill="url(#gjL)"/><circle cx="388" cy="139" r="27" fill="url(#gjL)"/>
+<circle cx="370" cy="139" r="6.5" fill="#fff"/><circle cx="388" cy="139" r="6.5" fill="#fff"/>
+<path d="M305 180L452 177 454 205 309 210Z" fill="#573127"/>
+<path fill="#111920" stroke="#6d6962" stroke-width="3" d="M313 213L448 208 452 233 319 240Z"/>
+<path stroke="#45494b" stroke-width="3" d="M318 220L447 215M320 228L450 223M332 211V239M344 212V238M357 211V238M368 211V238M379 211V236M390 211V236M404 211V235M416 211V236M427 209V234M439 209V233"/>
+<use href="#gjBuffer" transform="translate(337 196)"/><use href="#gjBuffer" transform="translate(447 192)"/>
+<path d="M376 187H412V209L398 217H380L375 210Z" fill="#17191e" stroke="#655449" stroke-width="2"/>
+<path d="M388 187L413 184 417 201 400 209 385 207Z" fill="#665a4c" stroke="#9b8573" stroke-width="1.6"/>
+<path d="M391 191L407 187 410 197 395 203Z" fill="#241f21"/>
+<path d="M364 196Q351 225 383 237M423 194Q418 228 401 230" stroke="#888177" stroke-width="4" fill="none"/>
+</svg>

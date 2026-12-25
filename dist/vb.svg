@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 260" role="img" aria-label="Vande Bharat Express">
+<defs>
+ <linearGradient id="vbPaint" x1="0" y1="0" x2=".12" y2="1"><stop stop-color="#738295"/><stop offset=".18" stop-color="#e9f4ff"/><stop offset=".26" stop-color="#fff"/><stop offset=".33" stop-color="#b1c3d1"/><stop offset=".54" stop-color="#e1eaf0"/><stop offset=".73" stop-color="#fffdf7"/><stop offset=".88" stop-color="#b2bac5"/><stop offset="1" stop-color="#627489"/></linearGradient>
+ <linearGradient id="vbBlue" x2=".12" y2="1"><stop stop-color="#081d53"/><stop offset=".32" stop-color="#124eae"/><stop offset=".58" stop-color="#1764c9"/><stop offset=".77" stop-color="#0a357b"/><stop offset="1" stop-color="#031d4d"/></linearGradient>
+ <linearGradient id="vbW" x2=".22" y2="1"><stop stop-color="#99bcd4"/><stop offset=".17" stop-color="#1b364b"/><stop offset=".5" stop-color="#294960"/><stop offset=".77" stop-color="#0c2030"/><stop offset="1" stop-color="#06111a"/></linearGradient>
+ <linearGradient id="vbN" x2=".6" y2=".98"><stop stop-color="#8094a9"/><stop offset=".34" stop-color="#e7f2fb"/><stop offset=".54" stop-color="#fffffd"/><stop offset=".86" stop-color="#efe5d2"/><stop offset="1" stop-color="#878e9d"/></linearGradient>
+ <linearGradient id="vbC" x2="1" y2=".13"><stop stop-color="#0e1d2d"/><stop offset=".52" stop-color="#29384e"/><stop offset="1" stop-color="#0e111c"/></linearGradient>
+ <radialGradient id="vbL"><stop stop-color="#fff"/><stop offset=".23" stop-color="#fff8ce"/><stop offset=".45" stop-color="#ffc64c" stop-opacity=".6"/><stop offset="1" stop-color="#ffab30" stop-opacity="0"/></radialGradient>
+ <g id="vbAx"><circle r="22" fill="#121721" stroke="#536171" stroke-width="2"/><circle r="16" fill="#252932" stroke="#050911" stroke-width="3"/><circle r="9" fill="#4c5b65"/><circle r="6" fill="#283745"/><circle r="3.5" fill="#a1a8a9"/></g>
+</defs>
+<path fill="#080f18" d="M0 136L390 150 433 207 397 218 320 220 0 190Z"/>
+<g stroke="#687281" fill="#243242"><path d="M0 74V57L64 51 78 56 128 52 134 58Z"/><path d="M158 57V49L231 38 243 42 270 39 277 46Z"/></g>
+<path d="M0 56L63 49M163 49L226 38" stroke="#c7d8e3" stroke-width="3"/>
+<use href="#vbAx" transform="translate(22 182) scale(.77)"/><use href="#vbAx" transform="translate(185 202) scale(.96)"/><use href="#vbAx" transform="translate(261 209)"/><use href="#vbAx" transform="translate(347 210) scale(.96)"/>
+<path fill="url(#vbC)" stroke="#708193" d="M0 153L288 165 293 199 282 209 258 203 258 215 243 214 243 198 199 193 196 208 177 208 174 192 149 189 141 201 65 193 63 185 0 182Z"/>
+<path d="M0 181L117 191M168 192L285 204" stroke="#596571" stroke-width="4"/>
+<path d="M74 179L74 195M85 180L85 196M117 182L117 198" stroke="#78838f" stroke-width="3"/>
+<path fill="url(#vbPaint)" stroke="#8296a9" d="M-3 65L291 30Q359 19 383 39C416 66 450 117 464 156Q474 180 457 200L388 220 303 210 278 191 -3 165Z"/>
+<path fill="#c5d8e3" d="M0 66L290 30 272 41 0 76Z"/>
+<path d="M0 78L303 41" stroke="#fff" stroke-width="5"/>
+<path d="M0 82L298 47" stroke="#58697a" stroke-width="2"/>
+<path fill="url(#vbBlue)" d="M0 87L248 62 252 129 0 130ZM0 147L275 152 283 161 0 153Z"/>
+<path fill="url(#vbW)" stroke="#b7cbd3" stroke-width="1.2" d="M-2 90L30 87 30 124 -2 125M38 86L88 81 88 123 38 124ZM96 80L153 74 153 122 96 123Z"/>
+<path fill="#7cacc9" opacity=".32" d="M18 89L28 87 10 124 0 124ZM72 82L85 81 66 122 50 122ZM120 78L147 75 125 122 100 122Z"/>
+<path fill="url(#vbBlue)" stroke="#8496a7" stroke-width="2" d="M168 64L213 59 214 177 168 174Z"/>
+<path fill="url(#vbW)" stroke="#dae8f2" stroke-width="2" d="M177 77L203 74 203 124 177 124Z"/>
+<path d="M203 135V151M162 119V162M221 113V172" stroke="#dee3e5" stroke-width="3"/>
+<path d="M163 119V162M222 115V172" stroke="#475161" stroke-width="1.4"/>
+<path d="M224 58L286 51 308 129 225 127Z" fill="url(#vbPaint)"/>
+<path d="M234 66L275 60Q280 60 283 69L296 120 234 117Z" fill="url(#vbW)" stroke="#081620" stroke-width="5"/>
+<path fill="#aacde8" opacity=".38" d="M262 63L272 61 252 116 241 115Z"/>
+<path fill="#fefdf2" d="M0 156L157 159V171L0 164Z"/>
+<text x="89" y="144" font-size="15" font-family="Arial,sans-serif" font-weight="900" font-style="italic" fill="#133f86" text-anchor="middle">Vande Bharat</text>
+<path fill="#f6832b" d="M235 134H270V139H235Z"/><path fill="#fff" d="M235 139H270V144H235Z"/><path fill="#18843e" d="M235 144H270V149H235Z"/><circle fill="#1b3957" cx="253" cy="141.5" r="2.6"/>
+<path fill="url(#vbBlue)" d="M284 56Q285 32 327 27L366 27Q394 32 410 60L451 122Q482 174 458 200L425 213 343 209 312 157Z"/>
+<path fill="url(#vbN)" d="M308 51Q309 32 337 27Q394 23 410 64L444 125 397 153 346 133Z"/>
+<path fill="#0a1a30" d="M315 53Q319 31 345 30Q380 25 398 51L437 122Q422 114 368 128Z"/>
+<path fill="url(#vbW)" d="M327 53Q354 43 396 51L426 110Q402 104 363 112Z"/>
+<path d="M329 54Q361 42 396 52" stroke="#64819b" stroke-width="2.5" fill="none"/>
+<path d="M340 59L358 55 393 107 375 109Z" fill="#d4eeff" opacity=".2"/>
+<path d="M327 51L373 120M369 48L401 111M395 49L428 110" stroke="#03131d" stroke-width="2.3"/>
+<path fill="none" stroke="#060e14" stroke-width="3" d="M380 115L356 92 350 69M420 112L396 86M393 94L397 71"/>
+<rect x="341" y="31" width="31" height="13" rx="4" fill="#172530" stroke="#818887" stroke-width="1.5"/>
+<circle cx="350" cy="37" r="17" fill="url(#vbL)"/><circle cx="362" cy="37" r="17" fill="url(#vbL)"/><circle cx="350" cy="37" r="4" fill="white"/><circle cx="362" cy="37" r="4" fill="white"/>
+<path fill="#0b1e34" stroke="#aac2d7" stroke-width="1.6" d="M326 105L358 149 332 140Z"/>
+<path fill="#09172b" d="M435 106L459 141 445 139Z"/>
+<path fill="url(#vbN)" d="M350 142Q395 111 439 130Q454 166 443 203L386 215 370 207Q372 162 350 142Z"/>
+<path fill="none" stroke="#c9c9c8" stroke-width="1.5" d="M403 125Q417 161 416 177"/>
+<path d="M397 213V190Q397 177 406 177H423Q432 178 433 190V208Z" fill="#10151c"/>
+<path d="M407 187L425 185 422 199 405 201Z" fill="#525257" stroke="#898988" stroke-width="1.6"/>
+<path fill="#0e192b" d="M338 203Q411 220 461 196L452 216 358 222Z"/>
+<path fill="url(#vbN)" d="M340 208Q392 224 459 201L450 217 366 226 343 220Z"/>
+<path fill="#cfe4ff" d="M324 156L362 166 366 171Z" opacity=".6"/>
+<circle cx="338" cy="132" r="29" fill="url(#vbL)"/><circle cx="338" cy="132" r="5.4" fill="white"/><circle cx="347" cy="141" r="3.7" fill="#ffdd91"/>
+<circle cx="449" cy="131" r="17" fill="url(#vbL)"/><circle cx="449" cy="131" r="4" fill="#fff"/>
+</svg>

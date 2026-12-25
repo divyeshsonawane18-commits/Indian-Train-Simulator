@@ -1,0 +1,23 @@
+/* Small route diagram, visible only in the overhead Corridor camera. */
+#linePanel{
+ position:absolute;right:2vw;top:max(87px,calc(env(safe-area-inset-top) + 68px));
+ pointer-events:none;z-index:1;width:252px;height:185px;
+ border-radius:14px;background:rgba(7,21,32,.925);
+ box-shadow:inset 0 0 0 1px #e3f4ff2f,0 4px 16px #07101838
+}
+#game.clearView #linePanel,#game:has(#cameraStrip:not([hidden])) #linePanel{display:none}
+@media(orientation:portrait) and (max-width:820px){
+ #linePanel{top:max(123px,calc(env(safe-area-inset-top) + 112px));right:50%;
+ transform:translateX(50%);width:min(90vw,268px);height:152px}
+ #game:has(:is(#stationOps,#powerPrep):not([hidden])) #linePanel{display:none}
+}
+@media(orientation:portrait) and (max-height:630px){#linePanel{height:121px}}
+@media(orientation:portrait) and (max-height:540px){#game:not(.folded) #linePanel{display:none}}
+@media(orientation:landscape) and (max-height:610px){
+ #linePanel{width:222px;height:clamp(112px,34vh,155px);
+ top:max(58px,calc(env(safe-area-inset-top) + 48px));right:max(2vw,env(safe-area-inset-right))}
+}
+@media(orientation:landscape) and (max-width:550px){
+ #game:has(:is(#stationOps,#powerPrep):not([hidden])) #linePanel{display:none}
+}
+@media(max-height:310px){#linePanel{display:none}}
