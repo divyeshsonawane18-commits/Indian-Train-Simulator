@@ -1,12 +1,14 @@
 # Indian Train Simulator · RailPilot India
 
+**[Play RailPilot India](https://railpilotindia.com/)** — free browser beta; desktop recommended.
+
 Drive a 12-car Mumbai local from **Mumbai Central to Virar**. Work the doors at 25 stations, watch express trains join the fast lines near Bandra and take the train across Vasai Creek.
 
-**[Play the Mumbai local](https://railpilot-surat-beta.honedgame128.chatgpt.site/?drive=local)** · **[Drive Vande Bharat](https://railpilot-surat-beta.honedgame128.chatgpt.site/)** · **[Try the 90-second overtake](https://railpilot-surat-beta.honedgame128.chatgpt.site/?drive=pass)**
+**[Play the Mumbai local](https://railpilotindia.com/?drive=local)** · **[Drive Vande Bharat](https://railpilotindia.com/)** · **[Try the 90-second overtake](https://railpilotindia.com/?drive=pass)**
 
-[![Western Railway slow local at Mumbai Central, captured from the simulator in Train portrait view](docs/mumbai-local.jpg)](https://railpilot-surat-beta.honedgame128.chatgpt.site/?drive=local)
+[![Western Railway slow local at Mumbai Central, captured from the simulator in Train portrait view](docs/mumbai-local.jpg)](https://railpilotindia.com/?drive=local)
 
-**First time here?** [Start at Kelve Road](https://railpilot-surat-beta.honedgame128.chatgpt.site/?drive=pass) and choose **Start drive**. You're already moving in the Gujarat Express. Press **T** to switch to the Vande Bharat as it overtakes, or use **Camera → Trackside** to watch both trains pass.
+**First time here?** [Start at Kelve Road](https://railpilotindia.com/?drive=pass) and choose **Start drive**. You're already moving in the Gujarat Express. Press **T** to switch to the Vande Bharat as it overtakes, or use **Camera → Trackside** to watch both trains pass.
 
 If you enjoyed the ride, **star this repository**. Know the Western Line? [Tell us where the simulation differs from your commute](https://github.com/divyeshsonawane18-commits/Indian-Train-Simulator/issues/new?template=route-feedback.md).
 
@@ -14,12 +16,12 @@ If you enjoyed the ride, **star this repository**. Know the Western Line? [Tell 
 
 | Scenario | What to try |
 | --- | --- |
-| [Mumbai local · 56 km](https://railpilot-surat-beta.honedgame128.chatgpt.site/?drive=local) | Start from a cold cab, watch passengers board, then make the first stop at Mahalaxmi. Try the run again in monsoon rain. |
-| [20901 Vande Bharat · 263 km](https://railpilot-surat-beta.honedgame128.chatgpt.site/) | Drive to Surat via Borivali, Vapi, Valsad and Navsari. Look out for the Gujarat Express near Kelve Road. |
-| [Dadar signal check](https://railpilot-surat-beta.honedgame128.chatgpt.site/?drive=signals) | Start the intercity highlights run with a red signal on the approach to Dadar. |
-| [Kelve Road overtake](https://railpilot-surat-beta.honedgame128.chatgpt.site/?drive=pass) | Switch between cabs, then replay the pass from the other train. |
+| [Mumbai local · 56 km](https://railpilotindia.com/?drive=local) | Start from a cold cab, watch passengers board, then make the first stop at Mahalaxmi. Try the run again in monsoon rain. |
+| [20901 Vande Bharat · 263 km](https://railpilotindia.com/) | Drive to Surat via Borivali, Vapi, Valsad and Navsari. Look out for the Gujarat Express near Kelve Road. |
+| [Dadar signal check](https://railpilotindia.com/?drive=signals) | Start the intercity highlights run with a red signal on the approach to Dadar. |
+| [Kelve Road overtake](https://railpilotindia.com/?drive=pass) | Switch between cabs, then replay the pass from the other train. |
 
-[![Vande Bharat and Gujarat Express side by side near Kelve Road](docs/kelve-road.jpg)](https://railpilot-surat-beta.honedgame128.chatgpt.site/?drive=pass)
+[![Vande Bharat and Gujarat Express side by side near Kelve Road](docs/kelve-road.jpg)](https://railpilotindia.com/?drive=pass)
 
 ## Your first departure
 
