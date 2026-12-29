@@ -838,6 +838,9 @@ function localPlatforms(group,stop,from,to,covered,accent,style){
    }
    if(covered){
      stationRoof(stop,from,to,x,5.81+base,width,.2,accent,stair);
+     const assets=window.BlenderRailAssets, truss=assets?.prototype(assets.name('truss',stop.code));
+     if(truss)for(let at=from+5;at<to;at+=10)if(free(at))
+       block(truss.mat,truss.geo,x,4.87+base,-at,width-.22,1.05,1,0xffffff);
      box(edge+dir*.095,5.66+base,mid,.19,.27,L,0xeee2ca);
      box(edge+dir*.12,5.53+base,mid,.13,.093,L,accent);
      box(edge+dir*1.14,5.56+base,mid,.12,.1,L,0xfbf4d7)
@@ -909,6 +912,8 @@ function localPlatforms(group,stop,from,to,covered,accent,style){
    for(let at=from+2;at<to-1.2;at+=6){
      box(westEnd+.045,2.92,at,.14,3.19,2.02,0x344051);
      box(westEnd+.15,4.85,at,.34,.29,2.48,accent);
+     const assets=window.BlenderRailAssets, facade=assets?.prototype(assets.name('facade',stop.code));
+     if(facade)block(facade.mat,facade.geo,westEnd+.12,2.92,-at,1,1,1,0xffffff);
      if(h>7)box(westEnd+.16,6.81,at,.26,2.54,2.52,0x465868)
    }
  }

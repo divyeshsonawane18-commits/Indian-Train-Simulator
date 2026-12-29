@@ -1043,6 +1043,22 @@ window.createFallbackRenderer=function(canvas){
   };
   const plain=['#33485b','#86bbd3','#577993'];
   const paint=()=>paints[nearStation?.code]||plain;
+  // Draw the same Blender-exported triangles in the Canvas fallback.
+  // Budgeted to near-field views; draw only the visible half of rolling stock.
+  function blenderDetail(key,project,accept=()=>true){
+    const a=window.BlenderRailAssets?.data[key];if(!a)return;
+    const points=[],tri=[];
+    for(let j=0;j<a.p.length;j+=3)points.push(project(a.p[j],a.p[j+1],a.p[j+2]));
+    for(let j=0;j<a.i.length;j+=3){
+      const [i,k,l]=[a.i[j],a.i[j+1],a.i[j+2]],x=(a.p[i*3]+a.p[k*3]+a.p[l*3])/3,y=(a.p[i*3+1]+a.p[k*3+1]+a.p[l*3+1])/3,z=(a.p[i*3+2]+a.p[k*3+2]+a.p[l*3+2])/3;
+      if(!accept(x,y,z))continue;
+      const q=points[i],r=points[k],t=points[l],depth=(q[2]+r[2]+t[2])/3;
+      if(depth<near||depth>far)continue;
+      tri.push([depth,i,k,l]);
+    }
+    tri.sort((a,b)=>b[0]-a[0]);
+    for(const [,i,k,l] of tri)face('#'+a.c[i].toString(16).padStart(6,'0'),points[i],points[k],points[l]);
+  }
   function shed(x,s,side,base=0,width=6){
     const z=s+23;
     slab(x+side*.5,x+(width-.4)*side,base+.85,s,z,'rgba(64,61,52,.37)');
@@ -1058,6 +1074,11 @@ window.createFallbackRenderer=function(canvas){
         line('#b25e36',.16,v(o,base+1.56,l),v(o,base+1.56,l+2.24));
         for(let k of [l+.15,l+2.1])line('#554735',.09,v(o,base+.82,k),v(o,base+1.56,k));
       }
+    }
+    if(nearStation&&localStation(nearStation)&&abs(es-s)<38&&ey<base+4.51){
+      const assets=window.BlenderRailAssets;
+      if(assets)for(const at of [s+5.75,s+17.25])
+        blenderDetail(assets.name('truss',nearStation.code),(u,y,l)=>v(x+side*(width*.5+u*(width-.2)),base+3.79+y*.84,at-l));
     }
     slab(x+.4*side,x+width*side,base+4.51,s,z,paint()[ey>base+4.51?2:0]);
     if(abs(es-s)<70)groundMaterial(x+.4*side,x+width*side,base+4.51,s,z,true);
@@ -1376,6 +1397,9 @@ window.createFallbackRenderer=function(canvas){
       wall(x+.08,4.28,y-.78,z+.48,z+3.77,terminal?'#544a3d':'#446072');
       wall(x+.12,4.19,y-.64,z+2,z+2.18,'#dcc8b3');
       line('#eddbc2',.29,v(x+.36,.5,z),v(x+.36,y,z));
+      const assets=window.BlenderRailAssets;
+      if(assets&&localStation(st)&&abs(es-z)<34&&ex>x)
+        blenderDetail(assets.name('facade',st.code),(u,h,l)=>v(x+.19+u,2.39+h*.91,z+2.12-l*1.43));
       if(terminal){
         for(let j=0;j<6;j++){
           const p=j*PI/6,q=p+PI/6;
@@ -2688,6 +2712,10 @@ window.createFallbackRenderer=function(canvas){
       }else if(wap){
         Fl('#cec5ae',dx,1.13,q,dx*.92,3.63,.04);
         if(noseVisible)panel(ends[endIndex],C(1.69*dir,3.96,.18),C(-1.69*dir,3.96,.18),C(-1.69*dir,.25,.02),C(1.69*dir,.25,.02));
+      }
+      if(emu&&depth<(lite?25:42)&&!behindCab&&window.BlenderRailAssets){
+        blenderDetail(local?'emuCab':'emuCoach',C,(u,y,z)=>
+          (y>3.95?ey>3.95+level:(local&&z<.8&&y>1.4?noseVisible:y>3.55&&side*u>1.15&&lateral>1.5)));
       }
       if(real&&lead&&noseVisible&&depth<140){
         const setting=controlled||service?.player?lamps:1;

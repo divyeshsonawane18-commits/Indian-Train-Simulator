@@ -1355,6 +1355,8 @@ window.createTrain=function(kind,count,lite=false,player=false,actor=null){
     mesh.castShadow=!lite;mesh.receiveShadow=true;
     if(CabSkin.available(type))mesh.add(CabSkin.mesh(type,actor,reverse));
     else if(type==='local'&&WR.front)mesh.add(localNose(reverse,actor));
+    const detail=emu?window.BlenderRailAssets?.mesh(type==='local'?'emuCab':'emuCoach'):null;
+    if(detail){detail.name='Blender Mumbai rolling-stock detail';mesh.add(detail)}
     if(!i)lights(mesh,vb,!!(emu&&WR.front));
     if(i===count-1){
       // Two low-intensity tail markers, attached to the end vehicle through turnouts.
@@ -1404,7 +1406,7 @@ window.createTrain=function(kind,count,lite=false,player=false,actor=null){
       else {const spacing=wagon?.86:1.28;axles.push(k-spacing,k+spacing)}
     }
     mesh.rotation.order='YXZ';
-    cars.push({mesh,span,reverse,lag:length,model,axles,wheelR});length+=span;
+    cars.push({mesh,span,reverse,lag:length,model,axles,wheelR,detail});length+=span;
   }
   const wheels=new T.InstancedMesh(new T.CircleGeometry(1,lite?10:18).rotateY(Math.PI/2),discMaterial(),count*12);
   const joints=new T.InstancedMesh(new T.BoxGeometry(),connectorMaterial(),count);
@@ -1426,6 +1428,7 @@ window.createTrain=function(kind,count,lite=false,player=false,actor=null){
       mesh.visible=near&&!(hideLead&&i===0)&&!(inside&&i===1);
       if(!near)continue;
       mesh.geometry=dist>(lite?85:175)?model.far:model.near;
+      if(car.detail)car.detail.visible=dist<(lite?55:100);
       if(mesh.morphTargetInfluences?.length)mesh.morphTargetInfluences[0]=1-pantoAmount;
       mesh.castShadow=!lite&&dist<180;
       // Location rather than a frame counter drives motion. A parked coach
