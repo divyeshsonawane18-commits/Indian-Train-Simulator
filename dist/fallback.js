@@ -283,6 +283,11 @@ window.createFallbackRenderer=function(canvas){
   const trees=Array.from({length:4},(_,i)=>art.trees&&art.trees[i]||vegetation(i*109+83,i>1));
   const doors=Array.from({length:8},(_,i)=>cargoDoors(i));
   const bed=railbed(art.ground&&art.ground.width?art.ground:null);
+  // Independent ground-only mip chain (no repeated sleeper strips).
+  const formation=art.ground?.width?[256,128,64,32].map(n=>{
+    const tile=surface(n,n,ctx=>ctx.drawImage(art.ground,0,0,n,n));
+    return new Uint32Array(tile.getContext('2d').getImageData(0,0,n,n).data.buffer);
+  }):null;
   const up=window.upX||((s)=>{const x=clamp((s+300)/300,0,1),y=clamp((1400-s)/300,0,1);return 5.6+6.8*x*x*(3-2*x)*y*y*(3-2*y);});
   let station=board();const ends=[endPanel(true,false),endPanel(true,true),endPanel(false,false),trafficEnd(true,false),trafficEnd(true,true),trafficEnd(false,false),
     endPanel(true,false,0),endPanel(false,false,0),endPanel(true,false,2),endPanel(false,false,2)];
@@ -595,6 +600,7 @@ window.createFallbackRenderer=function(canvas){
   const laneCanvas=surface(GW,GH,()=>{}),lg=laneCanvas.getContext('2d');
   const laneBuffer=lg.createImageData(GW,GH),lanePixels=new Uint32Array(laneBuffer.data.buffer);
   const offset=new Float32Array(1800),turnout=new Float32Array(1800),outerLane=new Float32Array(1800);
+  const westFormation=new Float32Array(1800),eastFormation=new Float32Array(1800);
   const expressBeds=[lineSix,downLink,upLink,branch].map((path,i)=>({path,active:[hasSix,hasDown,hasUp,s=>branch(s)>.01][i],samples:new Float32Array(1800)}));
   const flecks=new Uint8Array(65536),dust=new Uint32Array(65536);
   for(let i=0;i<flecks.length;i++){
@@ -626,6 +632,7 @@ window.createFallbackRenderer=function(canvas){
       for(let j=0;j<5;j++){
         offset[i+j]=lu+j*du;turnout[i+j]=lw+j*dw;
         outerLane[i+j]=le+j*de;
+        if(trip.local){westFormation[i+j]=westEdge(a+j)-3.4;eastFormation[i+j]=eastEdge(a+j)+3.4;}
       }
     }
     const lift=(ey-.31)/(ey+.11);
@@ -680,7 +687,15 @@ window.createFallbackRenderer=function(canvas){
           if(abs(x)<abs(dx)){dx=x;t=s;}
           const key=((Math.floor(t*18)&255)<<8)|(Math.floor(x*18)&255);
           if(abs(dx)>2.24+flecks[key]*.00197){
-            if(abs(dx)<3.12&&dist<155){
+            // Continue the ballast across the six-foot using a separate
+            // ground-only atlas. Clip to the corridor and skip water.
+            const fi=(s-start)|0;
+            if(trip.local&&!river&&formation&&fi>=0&&fi<1800&&x>=westFormation[fi]&&x<=eastFormation[fi]){
+              const mask2=n-1,scale=n/3.5;
+              const sample=formation[lod][(Math.floor(t*scale)&mask2)*n+(Math.floor(x*scale)&mask2)];
+              const opacity=Math.round((fade>>>24)*.88);
+              lanePixels[addr+i]=((sample&0xffffff)|(opacity<<24))>>>0;
+            }else if(abs(dx)<3.12&&dist<155){
               const edge=(flecks[key]+30)*(3.17-abs(dx))*scatter;
               lanePixels[addr+i]=(edge<<24)|(flecks[key]&1?0x00384653:0x00596b74);
             }else{
@@ -859,7 +874,10 @@ window.createFallbackRenderer=function(canvas){
       if(!suburban(s))slab(up(s)+2.39,18.7,-.294,s,t,urban?'#a69582':'#948d57');
       if(!suburban(s))slab(up(s)+2.7,up(s)+4.27,-.292,s,t,'#b7a178',up(t)-up(s));
       if(outerAt(s)!=='none')slab(outerPath(s,1)-3.35,outerPath(s,-1)+3.35,-.27,s,t,'#816f58',outerPath(t,1)-outerPath(s,1));
-      if(suburban(s)&&!platformAt(s))slab(-3.13,-2.75,-.23,s,t,'#73695b');
+      if(suburban(s)&&!platformAt(s)){
+        slab(-3.13,-2.75,-.23,s,t,'#73695b');
+
+      }
       if(!platformAt(s)&&abs(s-es)<(lite?63:94)){
         for(let i=0;i<(lite?11:18);i++){
           const a=noise(k*37+i),ss=s+a*10,
@@ -875,6 +893,19 @@ window.createFallbackRenderer=function(canvas){
     }
     if(route)for(let s=lo;s<hi;s+=10)if(route.bridge(s+5)&&visible(12,0,s+5,26))deck(s,s+10);
     drawBeds();
+    // Draw the west-side maintenance drain after ballast so its concrete
+    // cover remains visible; before platforms and rail furniture.
+    if(trip.local)for(let s=lo;s<hi;s+=10){
+      const t=s+10;
+      if(!suburban(s)||platformAt(s)||platformAt(t)||route.bridge(s+5)||abs(s-es)>=115||!visible(westEdge(s)-3.31,0,s+5,8))continue;
+      const a=westEdge(s)-3.31,b=westEdge(t)-3.31;
+      slab(a-.32,a+.32,-.18,s,t,'#65665b',b-a);
+      for(let at=Math.ceil((s-2)/4)*4+2;at<t;at+=4){
+        const x=westEdge(at)-3.31;
+        slab(x-.30,x+.30,-.125,max(s,at-.675),min(t,at+.675),wet?'#777d79':'#a2a093');
+        slab(x-.23,x+.23,-.12,at+.10,min(t,at+.14),'#56584e');
+      }
+    }
     // Continue distant railheads beyond detailed scenery to the vanishing point.
     for(const sign of [-1,1]){
       if(fs*sign<-.2)continue;
@@ -1231,6 +1262,10 @@ window.createFallbackRenderer=function(canvas){
         if(inside){
           wall(x,-.3,top,s,t,'#715749');
           if(art.paving&&abs(s-es)<75)panel(art.paving[3],v(x,top,s),v(x,top,t),v(x,-.3,t),v(x,-.3,s))
+          if(trip.local){
+            wall(x,-.3,base+.10,s,t,'#4d493e99');
+            slab(x-side*.20,x,base-.17,s,t,'#443b3270');
+          }
         }
         if(outside)wall(out,-.3,top,s,t,'#735949');
         slab(x,out,top+.006,s,t,wet?'#898d8e':'#bfaf98');
