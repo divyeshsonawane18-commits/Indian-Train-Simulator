@@ -170,6 +170,12 @@ const land=grain('#818047',['#94924f','#72783a','#a5a755','#b9985c','#797c36'],5
 ballast=supplied(art.ground)||grain('#766e67',['#504c49','#615a55','#a79685','#918b83','#554f4e','#afa196','#4c4d4e'],93000);
 for(const tx of [land,ballast]){tx.wrapS=tx.wrapT=T.RepeatWrapping}
 land.repeat.set(27,13);ballast.repeat.set(1.6,58);
+// Local formation: use the existing bundled ballast source, independently
+// tiled at a smaller scale so the six-foot no longer looks like bare paint.
+const formationTex=ballast.clone();
+formationTex.repeat.set(12,16);formationTex.needsUpdate=true;
+const formationMat=new T.MeshLambertMaterial({map:formationTex});
+
 const skysource=supplied(art.sky),skytex=skysource||texture(4096,1024,(g,w,h)=>{
  let gr=g.createLinearGradient(0,0,0,h);
  for(let [p,c] of [[0,'#4b98bf'],[.49,'#94c4d7'],[.8,'#e8ddd0'],[.91,'#f7ddac'],[1,'#ecd4ae']])gr.addColorStop(p,c);
@@ -817,6 +823,13 @@ function localPlatforms(group,stop,from,to,covered,accent,style){
    stairs.push([stair,base]);
    box(x,.156+base/2,mid,width,1.39+base,L,0xddcfbf,0,stationMaterials[3]);
    box(x,.855+base,mid,width+.005,.08,L,0xffffff,0,stationMaterials[0]);
+   if(localJourney){
+     // A recessed weathered plinth at the platform face and transverse
+     // expansion seams in the paving; drawn in the existing instance pools.
+     box(edge+dir*.012,base-.04,mid,.072,.28,L,0x615c50,0,ties);
+     for(let at=from+4;at<to;at+=8)
+       box(x+dir*.42,top+.002,at,Math.max(.4,width-1.25),.012,.026,0x918679,0,ties);
+   }
    box(edge+dir*.88,.903+base,mid,.45,.014,L,0xffffff,0,stationMaterials[1]);
    box(edge+dir*.56,.904+base,mid,.155,.024,L,0xffc431);
    for(let n=from;n<to;n+=2){
@@ -1284,7 +1297,7 @@ function westernLine(group,s,stop,bridge){
        block(skyline,plane,side*197,41,-s-120,240.08,89,1,0xd1d2cf,side*Math.PI*.5)
    }else block(floorMat,plane,0,-.52,-mid,720,40.04,1,0xffffff,0,0,-Math.PI/2);
    const x1=Math.min(fd(s),fd(end))-3.3,x2=Math.max(far,yardEdge(end))+3.3;
-   box((x1+x2)/2,-.51,mid,x2-x1,.046,40,0x877963);
+   box((x1+x2)/2,-.51,mid,x2-x1,.046,40,localJourney?0xb6a18b:0x877963,0,localJourney?formationMat:lit);
    district(mid,area);
    if(stop)routePlatform(group,s,stop);
    else{
@@ -1294,6 +1307,16 @@ function westernLine(group,s,stop,bridge){
      bar(a,-.34,s,b,-.34,end,.44,0x756c5f,ties);
      bar(a+.27,-.25,s,b+.27,-.25,end,.16,0xbeb8a6,ties);
      bar(a-.27,-.25,s,b-.27,-.25,end,.16,0xbeb8a6,ties);
+     if(localJourney){
+       // Segmented concrete drain covers on the existing shoulder only.
+       // Keep platform approaches, bridges and running roads clear.
+       for(let j=2;j<40;j+=4){
+         const at=s+j,x=fd(at)-3.31;
+         const yaw=Math.atan2(fd(at-1)-fd(at+1),2);
+         box(x,-.19,at,.63,.092,1.35,0x9b998d,yaw,ties);
+         box(x,-.137,at,.54,.018,.054,0x55564d,yaw,ties);
+       }
+     }
      if(!lite&&s%280===0)for(let n=0;n<5;n++)for(let j=0;j<2;j++)
        box(fd(s+n*.68)-5.69,-.34+j*.2,s+n*.68,2.69,.188,.31,0xb0a794);
      for(const side of [-1,1]){
@@ -1615,6 +1638,7 @@ function climate(weather,dawn){
  hemisphere.color.setHex(rain?0xcfe5ff:0xe1f1ff);
  hemisphere.groundColor.setHex(rain?0x88959f:0xcab9ab);
  rockMat.color.setHex(rain?0x90969f:0xffffff);
+ formationMat.color.setHex(rain?0x8d9499:0xffffff);
  metal.specular.setHex(rain?0xe1f1ff:0x939495);metal.shininess=rain?22:56;
  water.color.setHex(rain?0x829aaa:0xffffff)
 }
@@ -1681,7 +1705,7 @@ return {render,resize(w,h,dpr){cam.aspect=w/h;cam.updateProjectionMatrix();rdr.s
     if(m.geometry)m.geometry.dispose();
     if(m.material){m.material.map?.dispose();m.material.dispose()}
   });
-  for(const mat of [apartments,glassTower,water,skyline,...homes])if(mat){mat.map.dispose();mat.dispose()}
+  for(const mat of [apartments,glassTower,water,skyline,formationMat,...homes])if(mat){mat.map.dispose();mat.dispose()}
   sun.shadow.dispose();rdr.dispose()
 }}
 }
