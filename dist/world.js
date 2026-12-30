@@ -807,6 +807,16 @@ const stationMaterials=(art.paving||[]).map((img,i)=>{
  m.repeat.set(1,[8,52,6,9][i]);
  return new T.MeshLambertMaterial({map:m});
 });
+const finishMats=new Map();
+function finishMat(code){
+ if(!window.StationFinish)return lit;
+ const key=window.StationFinish.palette(code).join('/');
+ if(!finishMats.has(key)){
+   const tex=supplied(window.StationFinish.tile(code));tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(2,1.25);
+   finishMats.set(key,new T.MeshLambertMaterial({map:tex}));
+ }
+ return finishMats.get(key);
+}
 const vendorMat=art.chai?new T.MeshBasicMaterial({map:supplied(art.chai),side:T.DoubleSide}):null;
 // The west-to-east order is slow, fast, then the additional express roads.
 // Each platform is described from the working edge out, including its own
@@ -905,7 +915,9 @@ function localPlatforms(group,stop,from,to,covered,accent,style){
  const mmct=stop.code==='MMCT',heritage=stop.code==='BA';
  if(covered||mmct){
    const h=mmct?9.35:heritage?7.3:5.13;
-   box(westEnd-2.23,h*.5+1.2,mid,4.5,h,L,mmct?0xd8b897:0xe5c9a3);
+   box(westEnd-2.23,h*.5+1.2,mid,4.5,h,L,0xffffff,0,finishMat(stop.code));
+   box(westEnd+.075,1.39,mid,.18,.65,L,0x786e60);
+   box(westEnd+.12,4.79,mid,.22,.12,L,0xada28d);
    if(heritage){
      for(const sign of [-1,1])box(westEnd-2.23+sign*1.32,h+1.88,mid,2.95,.21,L,0xa5492d,0,lit,-sign*.34);
    }else box(westEnd-2.23,h+1.32,mid,4.91,.37,L,accent);

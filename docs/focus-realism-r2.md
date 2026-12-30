@@ -1,0 +1,6 @@
+# Focus mode and realism follow-up
+
+- Journey driving defaults to a compact control strip rather than a fully expanded dashboard. Preparation, boarding, closing doors and releasing the brake use a single bottom action panel; More controls / Simplify toggles the existing full console. Dispatch restores explicit Power + and brake controls. Emergency brake and high horn are always reachable in the compact driving strip. Existing input handlers remain authoritative.
+- The next stop and speed/limit/signal share a minimal HUD. Routine driving guide is visually collapsed; caution/urgent guidance and existing instrument, signals and protection remain. Camera, timetable and settings stay available.
+- Station material finishes are deterministic original procedural tiles (stone joints, plaster, panel seams, dirt streaks). They add regional visual variety to station facades, including Bandra-inspired terracotta pitched roofing. Blender detail triangles now use cached directional face shading in the Canvas fallback; existing animated stock and physics have not changed. These are approximate visual treatments rather than accurate site surveys.
+- Scope: no new paid assets, dependencies, or production promotion. Meshy export requires approval. Source stays in staging.

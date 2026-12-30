@@ -1045,19 +1045,32 @@ window.createFallbackRenderer=function(canvas){
   const paint=()=>paints[nearStation?.code]||plain;
   // Draw the same Blender-exported triangles in the Canvas fallback.
   // Budgeted to near-field views; draw only the visible half of rolling stock.
+  const blenderColors=new Map();
+  function meshShade(key,a){
+    if(blenderColors.has(key))return blenderColors.get(key);
+    const colors=[];
+    for(let j=0;j<a.i.length;j+=3){
+      const [i,k,l]=[a.i[j]*3,a.i[j+1]*3,a.i[j+2]*3],p=a.p;
+      const ax=p[k]-p[i],ay=p[k+1]-p[i+1],az=p[k+2]-p[i+2],bx=p[l]-p[i],by=p[l+1]-p[i+1],bz=p[l+2]-p[i+2];
+      const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,nn=Math.hypot(nx,ny,nz)||1;
+      const shadow=.72+.28*clamp((.3*nx+.85*ny-.43*nz)/nn,0,1),color=a.c[i/3];
+      colors.push('rgb('+[color>>16&255,color>>8&255,color&255].map(c=>Math.round(c*shadow)).join(',')+')');
+    }
+    blenderColors.set(key,colors);return colors;
+  }
   function blenderDetail(key,project,accept=()=>true){
     const a=window.BlenderRailAssets?.data[key];if(!a)return;
-    const points=[],tri=[];
+    const points=[],tri=[],colors=meshShade(key,a);
     for(let j=0;j<a.p.length;j+=3)points.push(project(a.p[j],a.p[j+1],a.p[j+2]));
     for(let j=0;j<a.i.length;j+=3){
       const [i,k,l]=[a.i[j],a.i[j+1],a.i[j+2]],x=(a.p[i*3]+a.p[k*3]+a.p[l*3])/3,y=(a.p[i*3+1]+a.p[k*3+1]+a.p[l*3+1])/3,z=(a.p[i*3+2]+a.p[k*3+2]+a.p[l*3+2])/3;
       if(!accept(x,y,z))continue;
       const q=points[i],r=points[k],t=points[l],depth=(q[2]+r[2]+t[2])/3;
       if(depth<near||depth>far)continue;
-      tri.push([depth,i,k,l]);
+      tri.push([depth,i,k,l,j/3]);
     }
     tri.sort((a,b)=>b[0]-a[0]);
-    for(const [,i,k,l] of tri)face('#'+a.c[i].toString(16).padStart(6,'0'),points[i],points[k],points[l]);
+    for(const [,i,k,l,j] of tri)face(colors[j],points[i],points[k],points[l]);
   }
   function shed(x,s,side,base=0,width=6){
     const z=s+23;
@@ -1384,12 +1397,25 @@ window.createFallbackRenderer=function(canvas){
   // A through station gets a long booking hall, the terminal a
   // colonnaded concourse. The player road stays clear beneath the spans.
   function concourse(st,s){
-    const x=localStation(st)?-31.36:roads?yardLine(roads-1)-12.25:west-10.89,terminal=st.code==='MMCT';
-    const y=terminal?9.1:6.4,t=s+17;
-    const stone=st.code==='ST'?'#dadbda':terminal?'#ccac84':'#e0cb9d';
+    const isLocal=localStation(st),faces=isLocal?align.platforms(st.s):null;
+    const x=isLocal&&faces?.length?Math.min(...faces.map(([e,d,w])=>Math.min(e,e+d*w))):roads?yardLine(roads-1)-12.25:west-10.89,terminal=st.code==='MMCT',heritage=st.code==='BA';
+    const y=terminal?9.1:heritage?7.3:6.4,t=s+17;
+    const finish=isLocal&&window.StationFinish,stone=finish?finish.palette(st.code)[0]:st.code==='ST'?'#dadbda':terminal?'#ccac84':'#e0cb9d';
     wall(x,.62,y,s,t,stone);
+    if(finish&&abs(es-s)<88&&ex>x){
+      const tex=finish.tile(st.code);
+      for(let i=0;i<4;i++)panel(tex,v(x+.015,y,s+i*4.25),v(x+.015,y,s+(i+1)*4.25),v(x+.015,.62,s+(i+1)*4.25),v(x+.015,.62,s+i*4.25));
+      wall(x+.04,.62,1.29,s,t,'#71685b');
+      line('#948570',.12,v(x+.10,1.29,s),v(x+.10,1.29,t));
+    }
     cross(x-7.2,x,.48,y,es<s?s:t,'#aa916f');
-    slab(x-7.7,x+.58,y+.06,s-.25,t+.25,paint()[2]);
+    if(heritage){
+      const ridge=x-3.6;
+      face('#9b5038',v(x+.65,y,s-.25),v(ridge,y+1.65,s-.25),v(ridge,y+1.65,t+.25),v(x+.65,y,t+.25));
+      face('#713e31',v(x-7.7,y,s-.25),v(ridge,y+1.65,s-.25),v(ridge,y+1.65,t+.25),v(x-7.7,y,t+.25));
+      if(abs(es-s)<72)for(let at=s;at<t;at+=.65)line('#6f3b2b',.035,v(x+.65,y+.015,at),v(ridge,y+1.66,at));
+      line('#bc7354',.11,v(ridge,y+1.67,s),v(ridge,y+1.67,t));
+    }else slab(x-7.7,x+.58,y+.06,s-.25,t+.25,paint()[2]);
     for(let i=0;i<4;i++){
       const z=s+i*4.25;
       wall(x+.07,.84,3.75,z+.34,z+3.91,'#343a38');
@@ -1453,7 +1479,7 @@ window.createFallbackRenderer=function(canvas){
        if(abs(es-s)<far+30)item(23.5,8.5,s+9,19,()=>terminalCanopy(st,s))
     }
     if(st.stop||profile?.kind==='junction'){
-      const x=localStation(st)?-31.36:roads?yardLine(roads-1)-12.25:west-10.89;
+      const x=localStation(st)?Math.min(...align.platforms(st.s).map(([e,d,w])=>Math.min(e,e+d*w))):roads?yardLine(roads-1)-12.25:west-10.89;
       for(let j=-19;j<0;j++){
         const s=st.s+j*17+13;
         if(abs(s-es)>215||ex<x+1&&abs(es-s)<30)continue;
