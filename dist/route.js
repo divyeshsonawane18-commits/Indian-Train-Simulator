@@ -8,6 +8,11 @@ window.Route=(()=>{
    const q={s:metre(k),km:k,code,name,local,hi:hi||local,stop:arr!=null,arr:arr==null?null:arr*60,dep:dep==null?null:dep*60};
    places.push(q);if(q.stop)stops.push(q)
  }
+ // Southern extension: WR division map, approximate offsets from MMCT.
+ place(-4.48,'CCG','Churchgate','चर्चगेट');
+ place(-3.18,'MEL','Marine Lines','मरीन लाइन्स');
+ place(-2.27,'CYR','Charni Road','चर्नी रोड');
+ place(-.89,'GTR','Grant Road','ग्रँट रोड');
  place(0,'MMCT','Mumbai Central','मुंबई सेंट्रल',null,0,0);
  place(1.7,'MX','Mahalaxmi','महालक्ष्मी');
  place(3.5,'PL','Lower Parel','लोअर परळ','लोअर परेल');
@@ -149,4 +154,31 @@ window.Route=(()=>{
    const s=lines[first];
    return {s,aspect:aspects(s)}
  };
+})();
+
+// Non-periodic track-fixed reference details. Use absolute sleeper indices
+// in both renderers: a passing mark does not follow or reset with the camera.
+window.RailMotion=(()=>{
+ const hash=i=>{i=Math.imul(i|0,0x45d9f3b);i=Math.imul(i^(i>>>16),0x45d9f3b);return (i^(i>>>16))>>>0};
+ const mark=i=>{const h=hash(i+4311);return h%17===0?2:h%7===0?1:0};
+ const tone=i=>hash(i+18671)%5;
+ // Ground-only shutter response. Gradually suppress the fine repetitive
+ // sleeper frequencies while nonperiodic markings remain legible.
+ const exposure=v=>Math.min(.88,Math.max(0,(v-9)/39));
+ const cue=v=>Math.min(1,Math.max(0,(v-8)/(160/3.6-8)));
+ // Low maintenance markers at irregular, metre-scale intervals. The
+ // callers provide the actual running roads and reject platforms/bridges.
+ const markers=(from,to,path,roads,excluded,emit)=>{
+   for(let i=Math.floor(from/9)-1;i<=Math.ceil(to/9);i++){
+     const h=hash(i+8711),s=9*i+1+h%7;
+     if(s<from||s>=to||excluded(s))continue;
+     const center=path(s),preferred=h&1?1:-1;
+     for(const dir of [preferred,-preferred]){
+       const x=center+dir*2.36;
+       if(roads(s).some(r=>Math.abs(x-r)<2.12))continue;
+       emit(x,s,h%4===0);break;
+     }
+   }
+ };
+ return {mark,tone,exposure,cue,markers};
 })();

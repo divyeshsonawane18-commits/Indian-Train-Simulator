@@ -389,6 +389,16 @@ function bodyside(g,type,fill,text,flag,round){
    text('INDIAN RAILWAYS',b-120,178,18,'#162e5d');
    text('पश्चिम रेलवे     WR',b-116,221,15,'#193667');
    flag(a+39,19,41,22);
+   // Current white/blue chair-car identity: flush door control, coach
+   // designation, camera housings, sill and maintenance-panel markings.
+   for(const z of [start,end]){
+     round(z+edge+12,113,13,20,3,'#414f58');
+     round(z+edge+15,116,7,7,3,'#8adea5');
+     fill(z-edge-26,211,18,2,'#7a8790');
+     text('DOOR',z-edge-19,207,8,'#243957');
+     fill(z-edge+8,244,2*edge-16,3,'#e3bb4f');
+   }
+   text('AC CHAIR CAR',b-120,200,12,'#193667','bold');
    round(m-96,10,192,29,4,'#22282f');
    text('20901   GNC',m,25,19,'#ffbd52','bold','monospace');
    for(const x of [start+edge+18,end-edge-19]){
@@ -898,6 +908,19 @@ function build(type,lite,coarse,panto){
     };
     skirt(first,2.0);skirt(5.59,L-5.59);skirt(L-2,last);
     if(!coarse)for(let s of [-1,1]){
+      // Tiny flush side cameras beside each vestibule, underfloor vents,
+      // and equipment latches integrated into the existing batched mesh.
+      for(const door of vestibules(cab)){
+        const z=door.z;
+        if(Number.isFinite(z)){
+          box(s*1.64,3.43,z-.48,.065,.15,.24,0xe5e9eb);
+          box(s*1.682,3.42,z-.48,.025,.075,.105,0x182332);
+        }
+      }
+      for(const z of [6.25,12.1,17.7]){
+        box(s*1.548,.79,z,.014,.16,.46,0x455a70);
+        box(s*1.561,.81,z+.13,.012,.028,.12,0x919fa9);
+      }
       for(let i=0;i<9;i++)box(1.552*s,.774,6.5+1.35*i,.012,.39,.021,0x7697b4);
       for(let i=0;i<4;i++)box(1.56*s,.67+i*.055,8.48,.015,.022,.9,0x081b2b);
     }
@@ -1355,6 +1378,8 @@ window.createTrain=function(kind,count,lite=false,player=false,actor=null){
     mesh.castShadow=!lite;mesh.receiveShadow=true;
     if(CabSkin.available(type))mesh.add(CabSkin.mesh(type,actor,reverse));
     else if(type==='local'&&WR.front)mesh.add(localNose(reverse,actor));
+    const detail=emu?window.BlenderRailAssets?.mesh(type==='local'?'emuCab':'emuCoach'):vb?window.BlenderRailAssets?.mesh(type==='cab'?'vbCabDetail':'vbCoachDetail'):null;
+    if(detail){detail.name='Blender Mumbai rolling-stock detail';mesh.add(detail)}
     if(!i)lights(mesh,vb,!!(emu&&WR.front));
     if(i===count-1){
       // Two low-intensity tail markers, attached to the end vehicle through turnouts.
@@ -1404,7 +1429,7 @@ window.createTrain=function(kind,count,lite=false,player=false,actor=null){
       else {const spacing=wagon?.86:1.28;axles.push(k-spacing,k+spacing)}
     }
     mesh.rotation.order='YXZ';
-    cars.push({mesh,span,reverse,lag:length,model,axles,wheelR});length+=span;
+    cars.push({mesh,span,reverse,lag:length,model,axles,wheelR,detail});length+=span;
   }
   const wheels=new T.InstancedMesh(new T.CircleGeometry(1,lite?10:18).rotateY(Math.PI/2),discMaterial(),count*12);
   const joints=new T.InstancedMesh(new T.BoxGeometry(),connectorMaterial(),count);
@@ -1426,6 +1451,7 @@ window.createTrain=function(kind,count,lite=false,player=false,actor=null){
       mesh.visible=near&&!(hideLead&&i===0)&&!(inside&&i===1);
       if(!near)continue;
       mesh.geometry=dist>(lite?85:175)?model.far:model.near;
+      if(car.detail)car.detail.visible=dist<(lite?55:100);
       if(mesh.morphTargetInfluences?.length)mesh.morphTargetInfluences[0]=1-pantoAmount;
       mesh.castShadow=!lite&&dist<180;
       // Location rather than a frame counter drives motion. A parked coach

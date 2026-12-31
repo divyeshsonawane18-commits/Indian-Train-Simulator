@@ -79,13 +79,18 @@ window.RailFurniture=(()=>{
  return {plates,paint,visit};
 })();
 /* A streamed railway in metres. Only the blocks around the camera are drawn. */
-window.createWorld = function(canvas,lite){
+window.createWorld = function(canvas,lite,compact=null){
 const T=THREE, rdr=new T.WebGLRenderer({canvas, antialias:!lite, powerPreference:lite?'low-power':'high-performance',alpha:false});
 
-let journey=false,localJourney=false,sixLine=true;const route=window.Route;
+let journey=false,localJourney=false,sixLine=true;
+const canonical=s=>compact?compact.unmap(s):s;
+const map=s=>compact?compact.map(s):s;
+const route=compact?{...compact.route,station:s=>compact.compact.find(st=>s>=st.from&&s<=st.to)||null}:window.Route;
+const localLine=compact?.local||window.LocalLine;
+const loopX=s=>window.loopX(canonical(s));
 // All distances are metres on the same chainage as the timetable.
 // Keep the centre through line in place when the player takes a loop.
-const alignment=window.Alignment;
+const alignment=compact?.align||window.Alignment;
 const lead=s=>journey&&alignment?alignment.x(s):0;
 const suburban=s=>journey&&alignment.suburban(s);
 // The fifth road is east of the fast lines in the Mumbai section. The
@@ -106,7 +111,7 @@ upLink.base=s=>{
 const outskirts=s=>journey&&alignment?alignment.outer(s):journey&&!route.dfc(s)?'local':'freight';
 const separation=s=>journey&&alignment?.outerShift?alignment.outerShift(s):0;
 const profile=s=>journey&&alignment?alignment.profile(s):null;
-const art=window.scenery||{},up=window.upX||(()=>12.4),level=.42;
+const art=window.scenery||{},up=s=>window.upX?window.upX(canonical(s)):12.4,level=.42;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.15,2200),sun=new T.DirectionalLight(0xffdfa4,2.35);
 scene.background=new T.Color(0xffecd3);scene.fog=new T.FogExp2(0xe8e2cb,lite?.00282:.00198);
 const hemisphere=new T.HemisphereLight(0xe1f1ff,0xcab9ab,1.59);
@@ -139,7 +144,7 @@ const rand=(a,b)=>a+(b-a)*rnd(),pick=a=>a[Math.floor(rnd()*a.length)],clamp=(n,a
    })
  }
  function easement(s){
-   if(!journey||Math.abs(s)<2200||route.bridge(s))return 0;
+   if(!journey||Math.abs(canonical(s))<2200||route.bridge(s))return 0;
    const measured=alignment?.bend(s);
    if(Number.isFinite(measured))return measured;
    const st=route.station(s);
@@ -170,6 +175,12 @@ const land=grain('#818047',['#94924f','#72783a','#a5a755','#b9985c','#797c36'],5
 ballast=supplied(art.ground)||grain('#766e67',['#504c49','#615a55','#a79685','#918b83','#554f4e','#afa196','#4c4d4e'],93000);
 for(const tx of [land,ballast]){tx.wrapS=tx.wrapT=T.RepeatWrapping}
 land.repeat.set(27,13);ballast.repeat.set(1.6,58);
+// Local formation: use the existing bundled ballast source, independently
+// tiled at a smaller scale so the six-foot no longer looks like bare paint.
+const formationTex=ballast.clone();
+formationTex.repeat.set(12,16);formationTex.needsUpdate=true;
+const formationMat=new T.MeshLambertMaterial({map:formationTex});
+
 const skysource=supplied(art.sky),skytex=skysource||texture(4096,1024,(g,w,h)=>{
  let gr=g.createLinearGradient(0,0,0,h);
  for(let [p,c] of [[0,'#4b98bf'],[.49,'#94c4d7'],[.8,'#e8ddd0'],[.91,'#f7ddac'],[1,'#ecd4ae']])gr.addColorStop(p,c);
@@ -228,7 +239,7 @@ function lightTrack(S,active,light,eye){
   if(S.local&&playerLocal){if(!localLamps)localLamps=headlights(playerLocal,false,true);localLamps(n,eye)}
   vbLamps(gujarat?1:n,eye);gjLamps(gujarat?n:1,eye);
   const s=gujarat?S.gj.s:S.vb.s,reach=n===2?31:16;
-  const road=S.local?LocalLine.road:gujarat?loopX:lead,rise=S.local?level:0;
+  const road=S.local?localLine.road:gujarat?loopX:lead,rise=S.local?level:0;
   beam.position.set(road(s),(gujarat?2.071:1.55)+rise,-s-.2);
   beam.target.position.set(road(s+reach),-.15+rise,-s-reach);
   beam.intensity=[0,180,790][n];beam.angle=n===2?.12:.15;beam.distance=n===2?110:46
@@ -339,14 +350,14 @@ if(crowd.length&&portraits.length){
     g.fillStyle=fade;g.fillRect(0,0,64,64)
   });
   const shade=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),
-     new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}),crowd.length+210);
+     new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}),crowd.length+8400);
   shade.count=0;
   portraits.forEach((picture,index)=>{
     const map=supplied(picture);
     if(!map)return;
     const people=crowd.filter(p=>p&&p.index===index&&Number.isFinite(p.x)&&Number.isFinite(p.s)&&p.h>0&&Number.isFinite(p.h));
     if(!people.length&&index<6){map.dispose();return}
-    const mesh=new T.InstancedMesh(peoplePlane,new T.MeshBasicMaterial({map,alphaTest:.34,side:T.DoubleSide}),people.length+48);
+    const mesh=new T.InstancedMesh(peoplePlane,new T.MeshBasicMaterial({map,alphaTest:.34,side:T.DoubleSide}),people.length+1400);
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;
     passengers.push({mesh,people,index,ratio:picture.width/picture.height});
     scene.add(mesh);
@@ -471,15 +482,17 @@ function facePassengers(eye,distance,boarding=[]){
   for(const {mesh,people,index,ratio} of passengers){
     let n=0;
     function at(x,s,h,base=0){
-      if(Math.abs(s-distance)>(lite?280:480))return;
+      if(Math.abs(s-distance)>(lite?280:480)||compact&&!compact.support({x,s,h,base}))return;
       dummy.position.set(x,.895+base+h*.5,-s);
       dummy.rotation.set(0,Math.atan2(eye[0]-x,eye[2]+s),0);
       dummy.scale.set(h*ratio,h,1);dummy.updateMatrix();mesh.setMatrixAt(n++,dummy.matrix);
       dummy.position.set(x-.095,.909+base,-s+.05);dummy.rotation.set(0,.52,0);
       dummy.scale.set(.67*h,1,.31*h);dummy.updateMatrix();passengerShade.setMatrixAt(shadowCount++,dummy.matrix)
     }
-    for(const p of people)at(p.x,p.s,p.h);
-    if(near){
+    if(compact){
+      for(const st of compact.compact){if(st.to<distance-480||st.from>distance+480)continue;for(const p of compact.people.get(st.code)||[])if(p.index===index)at(p.x,p.s,p.h,p.base)}
+    }else for(const p of people)at(p.x,p.s,p.h);
+    if(near&&!compact){
       // Place staggered groups behind the yellow line. Unit distances are
       // metres from the platform stop marker, independent of camera angle.
       const count=portraits.length,shift=Math.abs(Math.floor(near.s/100))%count;
@@ -618,6 +631,7 @@ function tower(x,s,w,L,h,glass,tint){
 const westRoads=[12.89,18.49,31.38,36.98],yards=new Map();
 function prepareYards(){
  yards.clear();
+ if(compact)return;
  for(const [iStation,st] of (alignment?.stations||[]).entries()){
   if(st.code==='KLV'||st.km<=56)continue;
   // A platform face is not a running track. Only draw auxiliary roads
@@ -644,6 +658,7 @@ function prepareYards(){
  }
 }
 function yardAt(s){
+  if(compact)return compact.extraRoads(s).length?alignment.yardAt(s):null;
   if(suburban(s))return alignment.yardAt(s);
   const stop=profile(s+155);
   if(!stop||s<stop.s-760&&stop.code!=='MMCT'||s>stop.s+480)return null;
@@ -698,7 +713,7 @@ function yardPlatforms(group,stop,from,to,left,accent){
 
 function district(s,area){
  const city=area==='metro',sub=area==='suburb',town=area==='town';
- if(area==='creek'&&Route.km(s)>37&&Route.km(s)<44){for(const side of [-1,1]){let x=side*(76+(side>0?20:0));box(x,-.55,s,84,.09,39.7,0x8a9a81);for(let j=0;j<3;j++){box(x+side*j*21,-.43,s,16,.08,30,0x9caeaa);box(x+side*(j*21+8),-.31,s,.8,.35,40,0xa6a08c)}}}
+ if(area==='creek'&&route.km(s)>37&&route.km(s)<44){for(const side of [-1,1]){let x=side*(76+(side>0?20:0));box(x,-.55,s,84,.09,39.7,0x8a9a81);for(let j=0;j<3;j++){box(x+side*j*21,-.43,s,16,.08,30,0x9caeaa);box(x+side*(j*21+8),-.31,s,.8,.35,40,0xa6a08c)}}}
  if(city||sub||town){
    const urban=city||sub;
    for(let q of [-1,1]){
@@ -801,6 +816,16 @@ const stationMaterials=(art.paving||[]).map((img,i)=>{
  m.repeat.set(1,[8,52,6,9][i]);
  return new T.MeshLambertMaterial({map:m});
 });
+const finishMats=new Map();
+function finishMat(code){
+ if(!window.StationFinish)return lit;
+ const key=window.StationFinish.palette(code).join('/');
+ if(!finishMats.has(key)){
+   const tex=supplied(window.StationFinish.tile(code));tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(2,1.25);
+   finishMats.set(key,new T.MeshLambertMaterial({map:tex}));
+ }
+ return finishMats.get(key);
+}
 const vendorMat=art.chai?new T.MeshBasicMaterial({map:supplied(art.chai),side:T.DoubleSide}):null;
 // The west-to-east order is slow, fast, then the additional express roads.
 // Each platform is described from the working edge out, including its own
@@ -817,6 +842,13 @@ function localPlatforms(group,stop,from,to,covered,accent,style){
    stairs.push([stair,base]);
    box(x,.156+base/2,mid,width,1.39+base,L,0xddcfbf,0,stationMaterials[3]);
    box(x,.855+base,mid,width+.005,.08,L,0xffffff,0,stationMaterials[0]);
+   if(localJourney){
+     // A recessed weathered plinth at the platform face and transverse
+     // expansion seams in the paving; drawn in the existing instance pools.
+     box(edge+dir*.012,base-.04,mid,.072,.28,L,0x615c50,0,ties);
+     for(let at=from+4;at<to;at+=8)
+       box(x+dir*.42,top+.002,at,Math.max(.4,width-1.25),.012,.026,0x918679,0,ties);
+   }
    box(edge+dir*.88,.903+base,mid,.45,.014,L,0xffffff,0,stationMaterials[1]);
    box(edge+dir*.56,.904+base,mid,.155,.024,L,0xffc431);
    for(let n=from;n<to;n+=2){
@@ -825,6 +857,9 @@ function localPlatforms(group,stop,from,to,covered,accent,style){
    }
    if(covered){
      stationRoof(stop,from,to,x,5.81+base,width,.2,accent,stair);
+     const assets=window.BlenderRailAssets, truss=assets?.prototype(assets.name('truss',stop.code));
+     if(truss)for(let at=from+5;at<to;at+=10)if(free(at))
+       block(truss.mat,truss.geo,x,4.87+base,-at,width-.22,1.05,1,0xffffff);
      box(edge+dir*.095,5.66+base,mid,.19,.27,L,0xeee2ca);
      box(edge+dir*.12,5.53+base,mid,.13,.093,L,accent);
      box(edge+dir*1.14,5.56+base,mid,.12,.1,L,0xfbf4d7)
@@ -889,35 +924,60 @@ function localPlatforms(group,stop,from,to,covered,accent,style){
  const mmct=stop.code==='MMCT',heritage=stop.code==='BA';
  if(covered||mmct){
    const h=mmct?9.35:heritage?7.3:5.13;
-   box(westEnd-2.23,h*.5+1.2,mid,4.5,h,L,mmct?0xd8b897:0xe5c9a3);
+   box(westEnd-2.23,h*.5+1.2,mid,4.5,h,L,0xffffff,0,finishMat(stop.code));
+   box(westEnd+.075,1.39,mid,.18,.65,L,0x786e60);
+   box(westEnd+.12,4.79,mid,.22,.12,L,0xada28d);
    if(heritage){
      for(const sign of [-1,1])box(westEnd-2.23+sign*1.32,h+1.88,mid,2.95,.21,L,0xa5492d,0,lit,-sign*.34);
    }else box(westEnd-2.23,h+1.32,mid,4.91,.37,L,accent);
    for(let at=from+2;at<to-1.2;at+=6){
      box(westEnd+.045,2.92,at,.14,3.19,2.02,0x344051);
      box(westEnd+.15,4.85,at,.34,.29,2.48,accent);
+     const assets=window.BlenderRailAssets, facade=assets?.prototype(assets.name('facade',stop.code));
+     if(facade)block(facade.mat,facade.geo,westEnd+.12,2.92,-at,1,1,1,0xffffff);
      if(h>7)box(westEnd+.16,6.81,at,.26,2.54,2.52,0x465868)
    }
  }
  for(const at of [stop.s-310,stop.s-145,stop.s-25])if(onTile(at)&&free(at)&&arrivals){
-   box(westEnd+.71,2.82,at,1.46,2.94,5.7,0xe8d8bd);
-   box(westEnd+.71,4.42,at,1.8,.2,6.1,accent);
-   if(vendorMat)block(vendorMat,plane,westEnd+1.48,2.8,-at,5.57,2.88,1,0xffffff,Math.PI/2)
- }
- // The Mumbai Central train shed spans the eastern intercity apron.
- if(mmct&&mid-stop.s<30&&mid-stop.s> -407&&!steps.some(at=>Math.abs(at-mid)<L/2+3)){
-   const centre=(eastEnd+8.3)/2,width=eastEnd-8.3;
-   for(const d of [-1,1]){
-     box(centre+d*width*.25,10.54,mid,width*.51,.16,L,0x7d8791,0,lit,-.085*d);
-     box(centre+d*.79,11.25,mid,1.55,.21,L,0xbcd4d9)
+   const kiosk=window.MeshyKiosk;
+   if(kiosk&&localJourney){
+     // Same envelope as the legacy shop: back at the station wall and no platform encroachment.
+     block(kiosk.mat,kiosk.geo,westEnd+.71,2.80,-at,5.57,2.94,1.46,0xffffff,Math.PI/2);
+   }else{
+     box(westEnd+.71,2.82,at,1.46,2.94,5.7,0xe8d8bd);
+     box(westEnd+.71,4.42,at,1.8,.2,6.1,accent);
+     if(vendorMat)block(vendorMat,plane,westEnd+1.48,2.8,-at,5.57,2.88,1,0xffffff,Math.PI/2)
    }
-   for(let at=from+4;at<to;at+=16){
-     box(centre,8.57,at,width,.19,.17,0x696e78);
-     for(const d of [-1,1]){
-       const x=centre+d*width*.5;
-       box(x,4.72,at,.23,8.74,.25,0x687681);
-       bar(x,9.61,at,centre,11.27,at,.16,0x934b34);
-       bar(x,8.57,at,centre,11.27,at,.14,0x555d69)
+ }
+ // Separate terminal roofs: Churchgate spans four suburban roads;
+ // Mumbai Central's tall steel shed spans the intercity apron.
+ if((mmct||stop.code==='CCG')&&mid-stop.s<32&&mid-stop.s>-407){
+   const church=stop.code==='CCG',a=church?westEnd:8.3,b=church?15.4:eastEnd;
+   const centre=(a+b)/2,width=b-a,roof=church?10.9:11.45,eave=8.55;
+   const slope=Math.atan2(roof-eave,width/2),sheet=Math.hypot(width/2,roof-eave);
+   for(const d of [-1,1]){
+     box(centre+d*width*.25,(roof+eave)/2,mid,sheet-.6,.16,L,0x78868b,0,lit,-slope*d);
+     box(centre+d*.30,roof+.03,mid,.68,.14,L,0xbcd4d9);
+     box(centre+d*width*.48,eave-.1,mid,.14,.20,L,0x50616a);
+     box(centre+d*width*.24,eave-.34,mid,.10,.10,L,0xf1e9c4)
+   }
+   const assets=window.BlenderRailAssets,truss=assets?.prototype('terminalTruss'+stop.code);
+   for(let at=from+5;at<to;at+=10){
+     for(const x of [a,b]){
+       box(x,4.72,at,.30,8.0,.30,0x55666f);
+       box(x,1.67,at,.37,1.58,.37,0x854b40);
+     }
+     if(truss)block(truss.mat,truss.geo,centre,eave-.45,-at,width,roof-eave+.45,1,0xffffff);
+     else for(const x of [a,b])bar(x,eave,at,centre,roof,at,.16,0x57646a);
+   }
+   if(church&&stop.s-310>=from&&stop.s-310<to){
+     const z=stop.s-310;
+     // Across the heads of the tracks, beyond a full twelve-car rake.
+     box(centre,3.3,z-8,width,6.0,.4,0xc6c7bb);
+     box(centre,.45,z-4,width,.9,7.6,0xb3a99b);
+     for(const x of [-22,-15.6,0,5.6]){
+       box(x,.76,z,.95,1.12,.40,0x344650);
+       box(x,1.21,z+.10,1.4,.18,.38,0xa33e30);
      }
    }
  }
@@ -946,7 +1006,60 @@ function localPlatforms(group,stop,from,to,covered,accent,style){
    }
  }
 }
+// The single compressed route uses exactly the disjoint platform extents
+// and track-clearance envelopes calculated by RouteEdit. No stretched slabs.
+function compactPlatform(group,start,stop){
+ const accent=window.StationLayouts?.get(stop.code)?.color||0x24517e;
+ if(stop.trackCount)for(const at of [stop.from+38,stop.s-48])if(at>=start&&at<start+40){
+   const lo=Math.min(...stop.faces.map(([e,d,w])=>Math.min(e,e+d*w))),hi=Math.max(...stop.faces.map(([e,d,w])=>Math.max(e,e+d*w)));
+   box((lo+hi)/2,9.07,at,hi-lo,.23,3.2,0x777d80);box((lo+hi)/2,11.7,at,hi-lo,.18,3.6,accent);
+   for(const z of [at-1.55,at+1.55]){
+     box((lo+hi)/2,10.23,z,hi-lo,.12,.12,zinc);
+     for(let x=lo+.3;x<hi-.3;x+=2.2)box(x,10.4,z,.065,2.6,.065,zinc);
+   }
+   for(const face of [stop.faces[0],stop.faces.at(-1)])for(const z of [at-1.4,at+1.4]){
+     const x=face[0]+face[1]*face[2]*.68;box(x,(9.1+face[3]+.82)/2,z,.23,9.1-face[3]-.82,.23,zinc);
+   }
+ }
+ for(const [edge,side,width,base,num,faceFrom,faceTo] of stop.faces){
+   const from=Math.max(start,faceFrom),to=Math.min(start+40,faceTo);
+   if(to<=from)continue;
+   const len=to-from,mid=(from+to)*.5,x=edge+side*width*.5,top=.9+base;
+   box(x,.156+base*.5,mid,width,1.39+base,len,0xddcfbf,0,stationMaterials[3]);
+   box(x,.855+base,mid,width,.08,len,0xffffff,0,stationMaterials[0]);
+   box(edge+side*.56,top+.004,mid,.15,.024,len,0xffc431);
+   box(edge+side*.88,top+.005,mid,.42,.015,len,0xffffff,0,stationMaterials[1]);
+   for(let at=from;at<to;at+=2){const d=Math.min(2,to-at);box(edge+side*.09,base+.75,at+d*.5,.18,.27,d,Math.floor((at-faceFrom)/2)%2?0xb84230:0xf2e7d7)}
+   const roof=5.8+base,pole=edge+side*Math.min(width*.72,width-.22);
+   box(x,roof,mid,Math.max(1.25,width-.18),.19,len,stop.code==='BA'?0xb98164:0xffffff,0,stationMaterials[2]);
+   box(edge+side*.15,roof-.12,mid,.18,.25,len,accent);
+   for(let at=faceFrom+5+Math.max(0,Math.ceil((from-faceFrom-5)/12))*12;at<to;at+=12){
+      box(pole,base+3.35,at,.16,4.9,.16,zinc);
+      bar(pole,base+4.5,at,edge+side*.24,roof-.15,at,.078,zinc);
+      const truss=window.BlenderRailAssets?.prototype(window.BlenderRailAssets.name('truss',stop.code));
+      if(truss)block(truss.mat,truss.geo,x,roof-.82,-at,width-.28,.82,1,0xffffff);
+   }
+   const key='platform-number-'+num;
+   if(!group.userData.signs.has(key))group.userData.signs.set(key,new T.MeshBasicMaterial({map:texture(96,96,(g,w,h)=>{g.fillStyle='#153b6b';g.fillRect(0,0,w,h);g.strokeStyle='#eee';g.lineWidth=4;g.strokeRect(4,4,w-8,h-8);g.fillStyle='#fff';g.font='bold 64px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(num,w/2,h/2+2)})}));
+   for(let at=faceFrom+8+Math.max(0,Math.ceil((from-faceFrom-8)/48))*48;at<to&&at<faceTo-4;at+=48){
+     const px=edge+side*Math.min(width*.6,1.22);
+     box(px,base+2.02,at,.09,2.4,.09,0x4e5558);
+     for(const d of [-1,1])block(group.userData.signs.get(key),plane,px,base+3.28,-at+d*.06,.86,.86,1,0xffffff,d===1?0:Math.PI);
+   }
+   const boardAt=Math.min(faceTo-1,faceFrom+8);
+   for(const at of [boardAt,Math.max(faceFrom+1,faceTo-8)])if(at>=from&&at<to){
+      const label=stop.code==='MMCT'?{...stop,code:num>=5?'MMCT-express':'MMCT-local',name:'Mumbai Central'}:stop;
+      const w=Math.min(width*.78,4.4);box(x,top+1.22,at,.13,2.45,.13,0x414342);
+      for(const d of [-1,1])block(stationSign(group,label),plane,x,top+2.2,-at+d*.082,w,w*.37,1,0xffffff,d===1?0:Math.PI);
+   }
+   if(width>3.5&&stop.stop)for(let at=faceFrom+14;at<faceTo-4;at+=34)if(at>=from&&at<to){
+      const bench=edge+side*(width-.65);box(bench,top+.43,at,.58,.14,2.3,0x9a5942);box(bench+side*.24,top+.68,at,.10,.43,2.3,0x9a5942);
+      for(const d of [-1,1])box(bench,top+.19,at+d*.83,.43,.4,.13,0x424a49)
+   }
+ }
+}
 function routePlatform(group,start,stop){
+ if(compact){for(const st of compact.compact)if(start<st.to&&start+40>st.from)compactPlatform(group,start,st);return}
  const from=Math.max(start,stop.s-425),to=Math.min(start+40,stop.s+50);
  if(from>=to)return;
  const mid=(from+to)/2,L=to-from,major=stop.stop,mmct=stop.code==='MMCT',surat=stop.code==='ST';
@@ -1084,10 +1197,10 @@ const chunk=240,N=360,mainX=()=>0;
 // The separate freight alignment only takes over north of Virar.
 // Keep the final endpoint of each slow line on the west side of the
 // formation even if a streamed mesh extends a few metres past its end.
-const fd=s=>journey&&s< -18150?alignment.slowDown(Math.min(-20200.01,s)):22+separation(s);
-const fu=s=>journey&&s< -18150?alignment.slowUp(Math.min(-20200.01,s)):28.4+separation(s);
+const fd=s=>journey&&(compact?suburban(s):s< -18150)?alignment.slowDown(compact?s:Math.min(-20200.01,s)):22+separation(s);
+const fu=s=>journey&&(compact?suburban(s):s< -18150)?alignment.slowUp(compact?s:Math.min(-20200.01,s)):28.4+separation(s);
 function track(group,a,path,y,branch=false){
- const b=a+chunk,range=branch===true?[Math.max(a,0),Math.min(b,1100)]:[a,b];
+ const b=a+chunk,range=branch===true?[Math.max(a,map(0)),Math.min(b,map(1100))]:[a,b];
  const outer=path===fd||path===fu,split=branch==='west',baseX=path.base||mainX;
  if(journey&&(outer||split)){
    // The freight bypass peels away from the passenger route. Do not keep
@@ -1127,7 +1240,10 @@ function track(group,a,path,y,branch=false){
      box((x+baseX(s))*.5,y-.147,s,2.78+spread,.132,.254,0x9f9687,rot,sleepers)
    }else{
      const rot=Math.atan2(path(s-1)-path(s+1),2);
-     box(x,y-.149,s,2.78,.131,.254,pick(tiesColor),rot,sleepers)
+     const id=Math.round(s/(chunk/N)),kind=RailMotion.mark(id);
+     box(x,y-.149,s,2.78,.131,.254,tiesColor[RailMotion.tone(id)],rot,sleepers);
+     if(kind)for(const side of [-1,1])box(x+side*1.21,y-.079,s,.36,.009,.20,kind===2?0xd5c7a5:0x81736a,rot,ties);
+     if(kind===2)box(x+(id%2?1:-1)*1.78,y-.193,s,.46,.015,.88,0xa89b84,rot,ties)
    }
  }
  for(const d of [-.838,.838]){
@@ -1284,7 +1400,7 @@ function westernLine(group,s,stop,bridge){
        block(skyline,plane,side*197,41,-s-120,240.08,89,1,0xd1d2cf,side*Math.PI*.5)
    }else block(floorMat,plane,0,-.52,-mid,720,40.04,1,0xffffff,0,0,-Math.PI/2);
    const x1=Math.min(fd(s),fd(end))-3.3,x2=Math.max(far,yardEdge(end))+3.3;
-   box((x1+x2)/2,-.51,mid,x2-x1,.046,40,0x877963);
+   box((x1+x2)/2,-.51,mid,x2-x1,.046,40,localJourney?0xb6a18b:0x877963,0,localJourney?formationMat:lit);
    district(mid,area);
    if(stop)routePlatform(group,s,stop);
    else{
@@ -1294,6 +1410,16 @@ function westernLine(group,s,stop,bridge){
      bar(a,-.34,s,b,-.34,end,.44,0x756c5f,ties);
      bar(a+.27,-.25,s,b+.27,-.25,end,.16,0xbeb8a6,ties);
      bar(a-.27,-.25,s,b-.27,-.25,end,.16,0xbeb8a6,ties);
+     if(localJourney){
+       // Segmented concrete drain covers on the existing shoulder only.
+       // Keep platform approaches, bridges and running roads clear.
+       for(let j=2;j<40;j+=4){
+         const at=s+j,x=fd(at)-3.31;
+         const yaw=Math.atan2(fd(at-1)-fd(at+1),2);
+         box(x,-.19,at,.63,.092,1.35,0x9b998d,yaw,ties);
+         box(x,-.137,at,.54,.018,.054,0x55564d,yaw,ties);
+       }
+     }
      if(!lite&&s%280===0)for(let n=0;n<5;n++)for(let j=0;j<2;j++)
        box(fd(s+n*.68)-5.69,-.34+j*.2,s+n*.68,2.69,.188,.31,0xb0a794);
      for(const side of [-1,1]){
@@ -1323,11 +1449,11 @@ function westernLine(group,s,stop,bridge){
 function lineSide(group,a,b){
  if(!journey)block(floorMat,plane,0,-.52,-a-120,720,240.04,1,0xffffff,0,0,-Math.PI/2);
  for(let s=a;s<b;s+=40){
-   const stop=journey?route.station(s+20):null,
-     atPlatform=!!(stop&&s<stop.s+50&&s+40>stop.s-425),
+   const stop=journey?(compact?compact.compact.find(st=>s<st.to&&s+40>st.from):route.station(s+20)):null,
+     atPlatform=!!(stop&&(compact||s<stop.s+50&&s+40>stop.s-425)),
      stationHere=s>=560&&s<880||atPlatform,
      bridge=journey?route.bridge(s+20):null,
-     fan=s>=0&&s<=1080,outer=outskirts(s+20),dfc=outer==='freight',
+     fan=s>=map(0)&&s<=map(1080),outer=outskirts(s+20),dfc=outer==='freight',
      extent=Math.min(west(s-5),west(s),west(s+20),west(s+45)),clear=westSpace(s+20),
      yard=extent<-.01||clear>0;
    if(outer==='local'){
@@ -1355,7 +1481,7 @@ function lineSide(group,a,b){
    const joined=fan||yard||atPlatform;
    const left=fan?-9.74:(atPlatform?-10.9:-3.67)+extent-clear;
    const right=atPlatform?16.48:up(s)+3.67;
-   if(s>=360&&s<920)station(s+20,1);if(s>=560&&s<860)station(s+20,-1);
+   if(!compact){if(s>=360&&s<920)station(s+20,1);if(s>=560&&s<860)station(s+20,-1);}
    if(joined)portal(left,right,s,7.8);
    wireSpan(mainX,s,5.5,-1,joined);
    wireSpan(up,s,5.5,1,joined);
@@ -1393,7 +1519,7 @@ function lineSide(group,a,b){
 }
 function trackFurniture(group,a,b){
  const {visit,plates,paint}=window.RailFurniture;
- visit(localJourney,a,b,(kind,x,y,s,value)=>{
+ const emit=(kind,x,y,s,value)=>{
    if(kind==='relay'){
      const count=value===1?2:1;
      box(x,-.30,s,.97,.72,1.35*count,0x887e6e);
@@ -1440,7 +1566,13 @@ function trackFurniture(group,a,b){
      }
      block(group.userData.signs.get(key),plane,x,y+mid,-s+dir*.029,w,h,1,0xffffff,dir===1?0:Math.PI);
    }
- })
+ };
+ if(compact){
+   const list=localJourney?window.LocalLine.boards:window.Journey.boards;
+   const path=localJourney?localLine.road:lead;
+   for(const board of list){const s=map(board.s);if(s>=a&&s<b)emit('speed',path(s)-2.65,localJourney?level:0,s,Math.round(board.limit*3.6))}
+   for(const st of (localJourney?localLine.stops:route.stops))if(st.s>=a&&st.s<b)emit('stop',path(st.s)-2.65,localJourney?level:0,st.s,localJourney?12:16);
+ }else visit(localJourney,a,b,emit);
 }
 function build(idx){
  const group=new T.Group();group.userData.signs=new Map();sets=new Map();seed=(idx+3211)*124731;let a=idx*chunk,b=a+chunk;
@@ -1448,7 +1580,7 @@ function build(idx){
  track(group,a,fd,level);track(group,a,fu,level);
  if(journey&&alignment){
    track(group,a,fifth,0,'west');
-   if(a< -47000){
+   if(compact?suburban(a)||suburban(a+239):a< -47000){
      track(group,a,lineSix,0,'west');
      for(const link of [downLink,upLink]){
        if(link.on(a)||link.on(a+120)||link.on(a+239))track(group,a,link,0,'west')
@@ -1459,6 +1591,16 @@ function build(idx){
  }
  lineSide(group,a,b);
  if(journey)trackFurniture(group,a,b);
+ if(compact){
+   const path=localJourney?localLine.road:lead,y=localJourney?level:0;
+   RailMotion.markers(a,b,path,s=>[mainX(s),up(s),lead(s),fifth(s),...(suburban(s)?[alignment.slowDown(s),alignment.slowUp(s),lineSix(s),upLink(s)]:[]),...(outskirts(s)!=='none'?[fd(s),fu(s)]:[])],
+     s=>!!route.station(s)||!!route.bridge(s),(x,s,boxy)=>{
+       box(x,y+.16,s,.22,.74,.21,0xd3cfc1);
+       box(x,y+.595,s,.23,.15,.22,0x373b3a);
+       box(x,y+.73,s,.23,.12,.22,0xd0ac4f);
+       if(boxy)box(x,y-.04,s,.40,.22,.68,0xb3ada0);
+     });
+ }
  for(let q of [-1,1]){
  for(let i=0;i<(lite?68:103);i++){
   let s=rand(a,b),x=q*rand(13,86)+(q>0?39:0),y0=-.56;
@@ -1529,7 +1671,7 @@ function signal(x,s,four=false,localPost=false){
    if(localPost&&at!==undefined){
      // A local post is on the raised suburban alignment. The intercity
      // turnout and station-yard offsets never apply to this pair of roads.
-     g.position.set(LocalLine.road(at)-2.55,level,-at)
+     g.position.set(localLine.road(at)-2.55,level,-at)
    }else if(at!==undefined){
      g.position.z=-at;
      // Fixed posts stand clear of the diverging rails. At a straight
@@ -1537,7 +1679,7 @@ function signal(x,s,four=false,localPost=false){
      const left=west(at),chosen=lead(at);
      const road=yardAt(at)?.paths[0],clearance=road?Math.abs(road(at)-chosen):0;
      const placeRight=(chosen===0&&left<-.15)||(clearance>.12&&clearance<4.42);
-     g.position.x=suburban(at)?alignment.postX(at):placeRight?(chosen< -4.36?chosen+2.18:2.18):chosen+x
+     g.position.x=compact?chosen-2.28:suburban(at)?alignment.postX(at):placeRight?(chosen< -4.36?chosen+2.18:2.18):chosen+x
    }
    g.visible=!!aspect;
    if(!aspect)return;
@@ -1552,13 +1694,13 @@ function signal(x,s,four=false,localPost=false){
    })
  }
 }
-const home=signal(-2.18,-50),exit=signal(-7.54,852),distant=signal(-2.2,-1035),main=signal(2.15,934);
+const home=signal(-2.18,map(-50)),exit=signal(-7.54,map(852)),distant=signal(-2.2,map(-1035)),main=signal(2.15,map(934));
 const routeGate=signal(-2.23,0),blockGates=[signal(-2.23,0),signal(-2.23,0)];
 const posts=[],localGate=signal(-24.55,0,true,true),localExit=signal(-24.55,0,true,true);
 bendMeshes(scene);
 function showSignals(S,distance){
  if(S.local){
-   const target=LocalLine.stops[S.next].s+43,previous=LocalLine.stops[S.next-1].s+43;
+   const target=localLine.stops[S.next].s+map(43),previous=localLine.stops[S.next-1].s+map(43);
    localGate(S.vb.signal,target);localExit(S.vb.s>previous?'red':'green',previous);
    routeGate(null);for(const gate of blockGates)gate(null);
    for(const gate of posts)gate(null);
@@ -1570,7 +1712,7 @@ function showSignals(S,distance){
  if(supplied){
    routeGate(null);for(const gate of blockGates)gate(null);
    for(const p of S.posts){
-     if(!Number.isFinite(p.s)||Math.abs(p.s+1035)<5||Math.abs(p.s+50)<5||Math.abs(p.s-934)<5)continue;
+     if(!Number.isFinite(p.s)||Math.abs(p.s-map(-1035))<5||Math.abs(p.s-map(-50))<5||Math.abs(p.s-map(934))<5)continue;
      if(!posts[n])posts[n]=signal(-2.23,0,true);
      posts[n++](p.aspect,p.s)
    }
@@ -1615,6 +1757,7 @@ function climate(weather,dawn){
  hemisphere.color.setHex(rain?0xcfe5ff:0xe1f1ff);
  hemisphere.groundColor.setHex(rain?0x88959f:0xcab9ab);
  rockMat.color.setHex(rain?0x90969f:0xffffff);
+ formationMat.color.setHex(rain?0x8d9499:0xffffff);
  metal.specular.setHex(rain?0xe1f1ff:0x939495);metal.shininess=rain?22:56;
  water.color.setHex(rain?0x829aaa:0xffffff)
 }
@@ -1645,7 +1788,7 @@ function render(f){
  }
  const rearVB=view==='cab'&&active==='vb'&&Math.abs(eye[0]-lead(S.vb.s))>1.72&&aim[2]>eye[2];
  vb.group.visible=gj.group.visible=!S.local;
- if(S.local){if(!playerLocal){playerLocal=createTrain('emu',12,lite,true);bendMeshes(playerLocal.group);scene.add(playerLocal.group)}playerLocal.group.visible=true;playerLocal.setPantograph(f.pantograph??1);playerLocal.setDoors(f.stationOps?.door||0);playerLocal.update(S.vb.s,LocalLine.road,view==='cab'||view==='side',distance,1,level,S.vb.v,f.inside)}else if(playerLocal)playerLocal.group.visible=false;
+ if(S.local){if(!playerLocal){playerLocal=createTrain('emu',12,lite,true);bendMeshes(playerLocal.group);scene.add(playerLocal.group)}playerLocal.group.visible=true;playerLocal.setPantograph(f.pantograph??1);playerLocal.setDoors(f.stationOps?.door||0);playerLocal.update(S.vb.s,localLine.road,view==='cab'||view==='side',distance,1,level,S.vb.v,f.inside)}else if(playerLocal)playerLocal.group.visible=false;
  vb.setPantograph(f.pantograph??1);vb.setDoors(f.stationOps?.door||0);
  vb.update(S.vb.s,lead,!rearVB&&(view==='cab'||view==='side')&&active==='vb',distance,1,0,S.vb.v,f.inside&&active==='vb');
  const lookingBack=view==='cab'&&active==='gj'&&eye[0]-loopX(S.gj.s)>1.75&&aim[2]>eye[2];
@@ -1662,11 +1805,11 @@ function render(f){
       bendMeshes(train.group);scene.add(train.group);guestStock.set(stockKey,train)
     }
     train.group.visible=true;
-    const regional=!actor.id.startsWith('dfc'),layout=regional?(window.runningPath?.(actor)||up):actor.id==='dfcDown'?fd:fu;
+    const regional=!actor.id.startsWith('dfc'),layout=regional?(compact?((actor.id==='up'||actor.id==='expressUp')?(s=>suburban(s)&&actor.family==='express'?alignment.upExpress(s):up(s)):actor.id==='expressDown'?lead:actor.id==='fastDown'?mainX:up):(window.runningPath?.(actor)||up)):actor.id==='dfcDown'?fd:fu;
     train.update(actor.s,layout,false,distance,actor.dir,regional?0:level,actor.v)
  }
  lightTrack(S,active,f.light,eye);
- const actors=window.boardingActors?.(f.stationOps,S.vb.s,S.local?LocalLine.road:lead,-1,S.local)||[];animateWalkers(actors,eye);if(passengers.length)facePassengers(eye,distance,actors);
+ const actors=compact?compact.boarding(f.stationOps,S.vb.s,S.local?localLine.road:lead,S.local):window.boardingActors?.(f.stationOps,S.vb.s,S.local?localLine.road:lead,-1,S.local)||[];animateWalkers(actors,eye);if(passengers.length)facePassengers(eye,distance,actors);
  cam.position.fromArray(eye);cam.lookAt(...aim);cam.fov=f.fov;
  cam.near=view==='portrait'?2:.15;cam.updateProjectionMatrix();
  sun.position.set(80,48,-distance-64);sun.target.position.set(7,0,-distance-13);
@@ -1675,13 +1818,17 @@ function render(f){
  main('green');home(S.cleared?'green':'red');distant(S.cleared?'green':'yellow');exit(S.released?'green':'red');
  rdr.render(scene,cam)
 }
-return {render,resize(w,h,dpr){cam.aspect=w/h;cam.updateProjectionMatrix();rdr.setPixelRatio(dpr);rdr.setSize(w,h,false)},dispose(){
+let baseRatio=1,appliedRatio=1,viewW=1,viewH=1;
+return {render,
+  resize(w,h,dpr){viewW=w;viewH=h;baseRatio=dpr;appliedRatio=dpr;cam.aspect=w/h;cam.updateProjectionMatrix();rdr.setPixelRatio(dpr);rdr.setSize(w,h,false)},
+  setMotionBudget(q){const next=baseRatio*Math.max(.62,Math.sqrt(q));if(Math.abs(next-appliedRatio)>=.10){appliedRatio=next;rdr.setPixelRatio(next);rdr.setSize(viewW,viewH,false)}},
+  dispose(){
   scene.traverse(m=>{
     if(m.isInstancedMesh)m.dispose();
     if(m.geometry)m.geometry.dispose();
     if(m.material){m.material.map?.dispose();m.material.dispose()}
   });
-  for(const mat of [apartments,glassTower,water,skyline,...homes])if(mat){mat.map.dispose();mat.dispose()}
+  for(const mat of [apartments,glassTower,water,skyline,formationMat,...homes])if(mat){mat.map.dispose();mat.dispose()}
   sun.shadow.dispose();rdr.dispose()
 }}
 }

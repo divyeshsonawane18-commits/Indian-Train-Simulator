@@ -419,7 +419,7 @@ dialog{scrollbar-width:thin;overscroll-behavior:contain}
 #compactDrive i{width:20px;height:20px}
 #compactDrive #quickHorn{width:44px;padding:11px}
 #runSpeed{display:grid;min-width:92px;gap:2px;text-align:center;line-height:1.05;font-size:16px;font-variant-numeric:tabular-nums;font-weight:670;color:#b1f3d6}
-#runSpeed[data-signal=yellow],#runSpeed[data-signal=double]{color:#ffda83}
+#runSpeed[data-overspeed=true],#runSpeed[data-signal=yellow],#runSpeed[data-signal=double]{color:#ffda83}
 #runSpeed[data-signal=red]{color:#ff938b}
 #runSpeed small{font-size:12px;font-weight:500;color:#d5dee5}
 #fold{position:absolute;right:0;bottom:calc(100% + 7px);box-shadow:0 2px 12px #1114}
@@ -449,4 +449,156 @@ dialog{scrollbar-width:thin;overscroll-behavior:contain}
  #game.portraitCamera :is(#powerPrep,#stationOps){width:94vw;max-width:430px;padding:8px 10px;gap:5px;top:max(115px,calc(env(safe-area-inset-top) + 104px))}
  #game.portraitCamera :is(.opsHead strong,#opsDetail,#prepDetail){line-height:1.1}
  #game.portraitCamera:has(:is(#powerPrep,#stationOps):not([hidden])) #rotateTools{display:none}
+}
+
+/* Focused driving — the scenery is the main surface, not the dashboard UI. */
+#game.focusedJourney.folded .hudtop{justify-content:flex-end;top:max(10px,env(safe-area-inset-top))}
+#game.focusedJourney.folded .hudtop nav{gap:6px}
+#game.focusedJourney.folded .hudtop .icon{height:42px;background:#111d28e3;border-color:#ffffff24;border-radius:10px}
+#game.focusedJourney.folded #board{left:2vw;transform:none;top:max(10px,env(safe-area-inset-top));padding:11px 13px;border-radius:10px;font-size:13px;gap:9px;background:#111d28e3}
+#game.focusedJourney.folded #routeTime{display:none}
+#game.focusedJourney.folded #guide[data-level=normal]{display:none}
+#game.focusedJourney.folded #guide{width:210px;padding:9px 12px;border-radius:10px;top:64px}
+#game.focusedJourney.folded #guide .approachScale{margin:6px 0}
+#game.focusedJourney.folded #brakeText{font-size:12px;margin-top:5px;padding-top:5px}
+#game.focusedJourney.folded #compactDrive{bottom:max(12px,env(safe-area-inset-bottom));background:#111d28ef;border:1px solid #ffffff28;gap:6px;padding:7px;box-shadow:0 4px 18px #0006}
+#game.focusedJourney.folded #compactDrive button{height:43px;min-width:44px}
+#game.focusedJourney.folded #runSpeed{min-width:144px;font-size:21px;padding:0 6px}
+#game.focusedJourney.folded #runSpeed small{font-size:11px;white-space:nowrap}
+#game.focusedJourney.folded #unfold{color:#e2e9ee;background:#33414b}
+#quickStop{background:#752c2d!important;color:#fff!important}
+#game.focusedJourney.folded #cue{top:auto;bottom:calc(75px + env(safe-area-inset-bottom));font-size:13px;border-radius:9px;padding:7px 12px;max-width:92vw}
+#game.focusedJourney.folded.guidedStop #compactDrive{display:none}
+#game.focusedJourney.folded.guidedStop :is(#powerPrep,#stationOps){
+ left:50%;right:auto;top:auto;bottom:max(13px,env(safe-area-inset-bottom));transform:translateX(-50%);
+ width:min(94vw,510px);max-width:none;gap:7px;padding:12px;background:#111d28f5;border-radius:13px
+}
+#game.focusedJourney.folded.guidedStop :is(#powerPrep,#stationOps) .opsHead small{font-size:11px}
+#game.focusedJourney.folded.guidedStop :is(#powerPrep,#stationOps) .opsHead strong{font-size:18px}
+#game.focusedJourney.folded.guidedStop :is(#prepDetail,#opsDetail){font-size:13px;line-height:1.3}
+#game.focusedJourney.folded.guidedStop .opsActions button{height:42px;min-height:42px}
+#game.focusedJourney.folded.guidedStop .opsActions button:first-child{flex:1.8}
+#game.focusedJourney.folded.guidedStop .opsActions button:not(:first-child){flex:1}
+#game.focusedJourney.folded.guidedStop #cue{display:none}
+#game.focusedJourney.folded.guidedStop #opsStation{display:none}
+#game.focusedJourney.folded.readyToDepart #stationOps{left:50%;right:auto;top:auto;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94vw,380px);padding:9px 12px}
+#game.focusedJourney.folded.readyToDepart #stationOps :is(.opsHead,.opsActions){display:none}
+#game.focusedJourney.folded.readyToDepart #opsDetail{font-size:14px;text-align:center;color:#b9f7db}
+#game.focusedJourney.folded.readyToDepart #cue{display:none}
+#game.focusedJourney.folded #rotateTools{top:62px;bottom:auto}
+#game.focusedJourney.folded #wipe{top:62px}
+#game.focusedJourney.folded #cameraStrip{top:62px}
+#game.focusedJourney.folded #linePanel{top:62px}
+#game.clearView :is(#compactDrive,#powerPrep,#stationOps,#board,#guide,#wipe,#rotateTools){display:none!important}
+@media(orientation:portrait){
+ #game.focusedJourney.folded #board{left:3vw;top:max(10px,env(safe-area-inset-top));width:auto;max-width:calc(100vw - 151px);padding:11px 9px;gap:6px}
+ #game.focusedJourney.folded #board i{display:none}
+ #game.focusedJourney.folded #nextName{max-width:28vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #game.focusedJourney.folded #kmLeft{font-size:12px}
+ #game.focusedJourney.folded #rotateTools,#game.focusedJourney.folded #wipe,#game.focusedJourney.folded #cameraStrip{top:max(60px,calc(env(safe-area-inset-top) + 50px))}
+ #game.focusedJourney.folded #compactDrive{display:grid;grid-template-columns:repeat(6,1fr);width:min(96vw,460px);gap:5px;padding:7px}
+ #game.focusedJourney.folded #runSpeed{grid-column:1/4;grid-row:1;min-width:0;text-align:left;font-size:19px}
+ #game.focusedJourney.folded #unfold{grid-column:4;grid-row:1}
+ #game.focusedJourney.folded #quickHorn{grid-column:5;grid-row:1;width:auto;display:block}
+ #game.focusedJourney.folded #quickStop{grid-column:6;grid-row:1;font-size:12px}
+ #game.focusedJourney.folded #lessDrive{grid-column:1/3;grid-row:2}
+ #game.focusedJourney.folded #neutralDrive{grid-column:3/5;grid-row:2}
+ #game.focusedJourney.folded #moreDrive{grid-column:5/7;grid-row:2}
+ #game.focusedJourney.folded #cue,#game.focusedJourney.folded.readyToDepart #stationOps{bottom:calc(122px + env(safe-area-inset-bottom))}
+ #game.focusedJourney.folded #guide{top:65px;max-width:52vw}
+ #game.focusedJourney.folded #linePanel{top:65px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #game.focusedJourney.folded #compactDrive{padding:4px;gap:4px;bottom:5px}
+ #game.focusedJourney.folded #compactDrive button{height:37px;padding:0 8px}
+ #game.focusedJourney.folded.guidedStop :is(#powerPrep,#stationOps){bottom:6px;max-width:430px;padding:8px}
+ #game.focusedJourney.folded.readyToDepart #stationOps,#game.focusedJourney.folded #cue{bottom:53px}
+ #game.focusedJourney.folded #board{display:flex;max-width:48vw}
+}
+/* Compact, actionable guidance; no permanent dashboard expansion. */
+#driveMode{border:1px solid #ffffff45;color:#e3f6ee}
+#driveMode[aria-pressed=true],#modeDrive[aria-pressed=true]{background:#145b4d;color:#baffdf}
+#routeAssist{position:absolute;left:2vw;top:64px;z-index:8;max-width:min(390px,86vw);padding:9px 12px;border-radius:10px;background:#111d28e8;border:1px solid #ffffff25;pointer-events:none;display:grid;gap:4px;color:#eef8ff;font-size:13px}
+#routeAssist[hidden],#stopPin[hidden],#modeDrive[hidden],#driveMode[hidden]{display:none!important}
+#routeAssist span{color:#c4d5dd;font-size:12px}
+#routeAssist[data-warning=true]{border-color:#f9c363;color:#ffe6ac}
+#stopPin{position:absolute;transform:translate(-50%,-100%);z-index:7;pointer-events:none;display:grid;justify-items:center;gap:2px}
+#stopPin span{font-size:10px;letter-spacing:.06em;font-weight:700;background:#0b575c;color:white;white-space:nowrap;padding:5px 8px;border-radius:5px;box-shadow:0 2px 8px #0009}
+#stopPin b{width:0;height:0;border:7px solid transparent;border-top:11px solid #7bf3e8;border-bottom:0;filter:drop-shadow(0 1px 2px #000)}
+#game:has(#routeAssist:not([hidden])) #guide{display:none!important}
+#game.clearView :is(#routeAssist,#stopPin){display:none!important}
+@media(max-width:550px){
+ #game.focusedJourney.folded #compactDrive:has(#modeDrive:not([hidden])){grid-template-columns:repeat(7,1fr)}
+ #game.focusedJourney.folded #compactDrive:has(#modeDrive:not([hidden])) #runSpeed{grid-column:1/4}
+ #game.focusedJourney.folded #modeDrive{grid-column:4;grid-row:1;font-size:11px;min-width:0}
+ #game.focusedJourney.folded #compactDrive:has(#modeDrive:not([hidden])) #unfold{grid-column:5}
+ #game.focusedJourney.folded #compactDrive:has(#modeDrive:not([hidden])) #quickHorn{grid-column:6}
+ #game.focusedJourney.folded #compactDrive:has(#modeDrive:not([hidden])) #quickStop{grid-column:7}
+ #game.focusedJourney.folded #compactDrive:has(#modeDrive:not([hidden])) #moreDrive{grid-column:5/8}
+ #routeAssist{top:65px;left:3vw;font-size:12px;max-width:85vw}
+}
+/* Two persistent journey controls, independent of the compact driving tray. */
+#driveModeBar{position:absolute;z-index:9;display:flex;gap:6px;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));align-items:center}
+#driveModeBar[hidden]{display:none!important}
+#driveModeBar button,#driveMode{border:1px solid #d4eef9a0;background:#183744;color:#f5fbff;font-size:14px;font-weight:750;padding:10px 15px;border-radius:10px;min-height:42px;white-space:nowrap}
+#driveModeBar #modeDrive[aria-pressed=true],#driveMode[aria-pressed=true]{background:#087454;border-color:#7af0b2;color:#fff}
+#driveModeBar #modeDrive[aria-pressed=false],#driveMode[aria-pressed=false]{background:#25475b;border-color:#9ad7f5}
+#driveModeBar #quickPace{background:#151f2bdd;min-width:60px}
+#game.clearView #driveModeBar{display:none!important}
+#compactDrive #downDrive{background:#1f4243;color:#ddf9ef}
+.pedals #powerDown{background:#234c4c;color:#ddf9ef}
+.nextAction{position:relative!important;outline:2px solid #ffcd67!important;outline-offset:1px}
+.nextAction::before{content:"↓";position:absolute;left:50%;top:-29px;transform:translateX(-50%);color:#fff4c5;background:#8c5208;border:1px solid #ffdf8e;border-radius:7px;width:25px;height:26px;line-height:25px;text-align:center;font-size:20px;font-weight:850;z-index:12;pointer-events:none;box-shadow:0 2px 6px #0008;animation:actionNudge .9s ease-in-out infinite alternate}
+@keyframes actionNudge{from{transform:translate(-50%,0)}to{transform:translate(-50%,-4px)}}
+@media(prefers-reduced-motion:reduce){.nextAction::before{animation:none}}
+@media(max-width:800px){#driveModeBar{top:64px;left:auto;right:2vw;transform:none}#routeAssist{top:115px}}
+@media(max-width:550px){
+ #driveModeBar{top:61px;right:3vw}
+ #driveModeBar button{font-size:12px;padding:5px 10px;min-height:37px}
+ #routeAssist{top:105px}
+ #game.focusedJourney.folded #compactDrive{grid-template-columns:repeat(8,1fr)}
+ #game.focusedJourney.folded #runSpeed{grid-column:1/4;grid-row:1}
+ #game.focusedJourney.folded #unfold{grid-column:4/6;grid-row:1}
+ #game.focusedJourney.folded #quickHorn{grid-column:6;grid-row:1}
+ #game.focusedJourney.folded #quickStop{grid-column:7/9;grid-row:1}
+ #game.focusedJourney.folded #lessDrive{grid-column:1/3;grid-row:2}
+ #game.focusedJourney.folded #neutralDrive{grid-column:3/5;grid-row:2}
+ #game.focusedJourney.folded #downDrive{grid-column:5/7;grid-row:2}
+ #game.focusedJourney.folded #moreDrive{grid-column:7/9;grid-row:2}
+ #game.focusedJourney.folded #compactDrive button{padding-inline:3px;font-size:12px;min-width:0}
+}
+#routeTransition{position:absolute;inset:0;z-index:1;background:#10191f;pointer-events:none;opacity:0}
+#routeTransition[hidden]{display:none!important}
+
+/* Experience choice is explicit and immutable once the route starts. */
+.experience-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.experience-grid .experience-choice{display:flex;flex-direction:column;align-items:flex-start;gap:5px;border:1px solid #5b6570;border-radius:10px;padding:13px;background:#202a32;color:#f6f8fa;min-height:72px;text-align:left}
+.experience-choice strong{font-size:19px}.experience-choice span{font-size:14px;color:#ced8df}
+.experience-grid .experience-choice[aria-pressed=true]{background:#155c49;border:2px solid #7af0b2;padding:12px}
+.experience-grid .experience-choice:last-child{grid-column:1/-1}
+#quickPace{display:flex;align-items:center;min-height:42px;padding:8px 10px;border:1px solid #d4eef980;border-radius:10px;color:#e6f2f6;background:#151f2bdd;font-size:13px;font-weight:750;white-space:nowrap}
+#fast[hidden]{display:none!important}.primary:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:800px){#quickPace{min-height:37px;font-size:12px;padding:5px 8px}}
+
+/* Release is only offered when a brake latch requires it. */
+#neutralDrive[hidden],#coast[hidden],#ease[hidden]{display:none!important}
+@media(max-width:700px){#game.focusedJourney.folded #compactDrive:not(:has(#neutralDrive:not([hidden]))) #lessDrive{grid-column:1/3}#game.focusedJourney.folded #compactDrive:not(:has(#neutralDrive:not([hidden]))) #downDrive{grid-column:3/6}#game.focusedJourney.folded #compactDrive:not(:has(#neutralDrive:not([hidden]))) #moreDrive{grid-column:6/9}}
+
+/* Responsive cockpit: one matched scene rectangle, preserving the whole
+   authored dashboard and windscreen rather than cropping to a portrait screen. */
+#game.cabFit{background:#10191f}
+#game.cabFit :is(#viewport,#cab,#rainGlass,#vignette,#light){
+ position:absolute;left:calc((100% - var(--cab-fit-w))/2);right:auto;
+ top:calc((100% - var(--cab-fit-h))/2);bottom:auto;
+ width:var(--cab-fit-w);height:var(--cab-fit-h);
+}
+#game.cabFit #cab{background-size:100% 100%;background-position:center}
+#game.cabFit #cab.wide{background-size:100% 100%}
+#game.cabFit.desk:has(#cab.local):not(.turnedAway) #cab.wide #instruments{top:73.9%;left:32.2%;width:30.7%;height:12.2%}
+#game.cabFit[data-weather=rain] #cab.local::before{inset:0}
+#game.cabFit.desk::after{display:none}
+@media(orientation:portrait){
+ #game.cabFit.desk:not(.turnedAway) #cue{top:auto;bottom:calc(122px + env(safe-area-inset-bottom))}
+ #game.cabFit #routeAssist{max-width:90vw}
+ #game.cabFit #rotateTools{top:max(158px,calc(env(safe-area-inset-top) + 148px))}
 }

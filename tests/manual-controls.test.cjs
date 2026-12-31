@@ -4,11 +4,11 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 global.window=global;
-for(const name of ['route','sim','journey','local','station-ops','pacing'])require('../dist/'+name+'.js');
+for(const name of ['route','sim','journey','local','station-ops','pacing','route-edit'])require('../dist/'+name+'.js');
 const controls={},get=id=>controls[id]??={click(){this.onclick()},value:0};
 const ctx={
  document:{getElementById:get},$:get,active:'vb',replay:null,scene:'drive',paused:false,
- Pacing,stationMode:true,pace:'standard',playerSeconds:0,lastSave:0,tempTo:0,
+ Pacing,RouteEdit,routePlan:null,stationMode:true,pace:'standard',playerSeconds:0,lastSave:0,tempTo:0,
  powerPrep:{ready:true},stationSession:null,clip:(v,l,h)=>Math.max(l,Math.min(h,v)),
  playEffect(){},saveTrip(){},notice(){},hiss:{},clack:{},dirty:false,hold:false,
  view:'cab',other:id=>id==='vb'?'gj':'vb',dia:{open:false},
@@ -33,21 +33,22 @@ let checks=0;
 function ok(b,m){assert(b,m);checks++}
 for(const Type of [LocalJourney,Journey,Sim]){
  const sim=ctx.sim=new Type(),label=Type.name+' ';
- const car=sim.vb,initial=car.v;
- for(let i=1;i<=10;i++){
+ const car=sim.vb;car.v=0;const initial=car.v,max=sim.local?110:160;
+ for(let i=1;i<=Math.ceil(max/20);i++){
   if(i%3===0)key('ArrowUp');else tap(i%2?'throttle':'moreDrive');
-  ok(car.power===i/10&&car.v===initial,label+'traction step '+i);
+  ok(car.manualSpeed===Math.min(max,i*20)&&car.v===initial,label+'target step '+i);
  }
- tap('throttle');ok(car.power===1,label+'traction saturated');
- tap('ease');ok(car.power===.9,label+'ease power');
- key('ArrowUp',true);ok(car.power===.9,label+'no autorepeat burst');
+ tap('throttle');ok(car.manualSpeed===max,label+'target saturated');
+ tap('ease');ok(car.manualSpeed===Math.ceil(max/20)*20-20,label+'ease target');
+ tap('downDrive');ok(car.manualSpeed===Math.ceil(max/20)*20-40,label+'explicit target down');tap('moreDrive');ok(car.manualSpeed===Math.ceil(max/20)*20-20,label+'explicit target up');
+ key('ArrowUp',true);ok(car.manualSpeed===Math.ceil(max/20)*20-20,label+'no autorepeat burst');
  for(let i=1;i<=10;i++){
-  if(i%3===0)key('ArrowDown');else tap(i%2?'lessDrive':'brake');
-  ok(car.power===-i/10&&car.v===initial,label+'brake step '+i)
+  if(i%3===0)key('b');else tap(i%2?'lessDrive':'brake');
+  ok(car.power===-i/10&&car.v===initial&&!Number.isFinite(car.manualSpeed),label+'brake step '+i)
  }
- tap('ease');ok(car.power===-.9,label+'ease brake');
- for(const action of [()=>tap('throttle'),()=>tap('moreDrive'),()=>key('W'),()=>slide(0),()=>slide(60),()=>key('a'),()=>sim.drive(1),()=>sim.assist()]){
-  action();ok(sim.brakeHeld&&car.power===-.9&&!car.auto,label+'release required')
+ tap('downDrive');ok(car.power===-1&&sim.brakeHeld,label+'power down cannot release brake');
+ for(const action of [()=>tap('throttle'),()=>tap('moreDrive'),()=>key('W'),()=>slide(0),()=>slide(6),()=>key('a'),()=>sim.drive(1),()=>sim.assist()]){
+  action();ok(sim.brakeHeld&&car.power===-1&&!car.auto,label+'release required')
  }
  if(Type===Sim){key('t');ok(ctx.active==='vb'&&sim.active==='vb',label+'cab transfer interlock')}
  if(Type===Journey)ok(!sim.canJump&&sim.jump().t===0,label+'jump interlock');
@@ -56,12 +57,12 @@ for(const Type of [LocalJourney,Journey,Sim]){
   ok(saved.brakeHeld&&!saved.drive(.1)&&!saved.assist(),label+'restore latch')
  }
  tap('neutralDrive');ok(!sim.brakeHeld&&car.power===0,label+'compact release');
- tap('moreDrive');ok(car.power===.1,label+'first notch after release');
+ tap('moreDrive');ok(car.manualSpeed===20,label+'first target after release');
  tap('urgent');ok(car.power===-1,label+'emergency');
- key('0');key('w');ok(car.power===.1,label+'keyboard release');
- slide(-10);tap('ease');ok(car.power===-.1,label+'ease never auto releases');
+ key('0');key('w');ok(car.manualSpeed===20,label+'keyboard release');
+ tap('brake');tap('ease');ok(car.power===-.1,label+'ease never auto releases');
  tap('coast');tap('assist');ok(!car.auto&&sim.needsPower,label+'assist waits for traction');
- tap('throttle');tap('assist');ok(car.auto,label+'resume assist after a power input');
+ tap('throttle');tap('assist');ok(car.auto&&!Number.isFinite(car.manualSpeed),label+'resume assist after a power input');
 }
 for(const weather of ['clear','rain']){
  let prior=0;
@@ -83,7 +84,7 @@ for(const sim of [new LocalJourney(),new LocalJourney({weather:'rain'}),new Jour
  ok(new StationOps(before).brakeHeld,label+'held across resume');
  delete before.call.released;
  ok(new StationOps(before).brakeHeld,label+'older saves default to brake held');
- tap('throttle');slide(70);tap('assist');
+ tap('throttle');slide(7);tap('assist');
  ok(op.active&&op.brakeHeld&&sim.vb.power===0,label+'station power blocked');
  tap('opsDoor');ok(!op.brakeHeld&&op.active&&sim.vb.power===0,label+'station release');
  ok(!new StationOps(op.serialize()).brakeHeld,label+'release retained on resume');
@@ -92,9 +93,9 @@ for(const sim of [new LocalJourney(),new LocalJourney({weather:'rain'}),new Jour
  const at=sim.vb.s;ctx.tickTrip(.5);
  ok(op.active&&!op.brakeHeld&&!sim.vb.auto&&sim.vb.power===0&&sim.vb.s===at,label+'repeated release cannot dispatch');
  tap('throttle');
- ok(!op.active&&sim.vb.power===.1&&!sim.vb.auto,label+'depart at P10');
+ ok(!op.active&&sim.vb.manualSpeed===20&&!sim.vb.auto,label+'depart at 20 target');
  sim.step(2);
- ok(sim.vb.v>0&&sim.vb.v<.2,label+'smooth first notch');
+ ok(sim.vb.v>0&&sim.vb.v<2,label+'smooth first target');
 }
 for(const Type of [LocalJourney,Journey]){
  const train=new Type();
@@ -118,7 +119,7 @@ ctx.stationSession=null;
 for(const [sim,id] of [[new LocalJourney(),'vb'],[new LocalJourney({weather:'rain'}),'vb'],[new Journey(),'vb'],[new Sim({long:true}),'vb'],[new Sim({active:'gj',long:true}),'gj']]){
  ctx.sim=sim;ctx.active=id;
  const car=sim[id],label=sim.constructor.name+' '+id+' ';
- car.v=5;tap('throttle');slide(100);sim.step(4);
+ car.v=5;tap('throttle');slide(8);sim.step(4);
  tap('brake');sim.step(.10);
  ok(car.a>0,label+'reproduced positive acceleration left from previous traction');
  const speed=car.v,position=car.s;
@@ -153,6 +154,8 @@ for(const sim of [new LocalJourney(),new Journey()]){
  ctx.sim=sim;
  const op=ctx.stationSession=new StationOps();
  ctx.syncStation(sim.snapshot());
+ // Fresh origin now always requires the full door workflow, even when later stops use automatic boarding.
+ ok(op.phase==='locked','origin doors explicitly locked');op.open();for(let n=0;n<20;n++)op.tick(1);op.close();for(let n=0;n<3;n++)op.tick(1);
  for(const idx of [0,1]){
    const at=sim.vb.s,label=sim.constructor.name+' automatic stop '+idx+' ';
    ok(op.call?.index===idx&&op.phase==='dispatch'&&op.brakeHeld,label+'await release');
@@ -160,12 +163,12 @@ for(const sim of [new LocalJourney(),new Journey()]){
    tap('opsDoor');tap('opsDoor');key('a');
    for(let i=0;i<60;i++)ctx.tickTrip(.1);
    ok(!op.brakeHeld&&op.active&&!sim.vb.auto&&sim.vb.v===0&&sim.vb.s===at&&sim.vb.power===0,label+'no automatic departure');
-   if(idx)slide(10);else key('w');
-   ok(!op.active&&!sim.needsPower&&sim.vb.power===.1&&sim.vb.v===0,label+'power selected');
+   if(idx)slide(1);else key('w');
+   ok(!op.active&&!sim.needsPower&&sim.vb.manualSpeed===20&&sim.vb.v===0,label+'power selected');
    ctx.tickTrip(.1);ok(sim.vb.v>0,label+'train now moving');
    if(!idx){
      tap('assist');ok(sim.vb.auto,label+'assistance still available after power');
-     for(let t=0;t<3000&&!op.active;t++)ctx.tickTrip(.1)
+     for(let t=0;t<6000&&!op.active;t++)ctx.tickTrip(.1)
    }
  }
 }

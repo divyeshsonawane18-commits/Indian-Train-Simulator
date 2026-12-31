@@ -9,11 +9,11 @@ for(const file of ['route','alignment','sim','journey','local','corridor','drivi
 const source=fs.readFileSync(path.resolve(__dirname,'../dist/app.js'),'utf8');
 const html=fs.readFileSync(path.resolve(__dirname,'../dist/index.html'),'utf8');
 const controls={};
-const get=id=>controls[id]??={classList:{toggle(){}},lastElementChild:{},setPointerCapture(){},setAttribute(name,value){this[name]=value}};
+const get=id=>controls[id]??={classList:{toggle(){},contains(){return false}},lastElementChild:{},setPointerCapture(){},setAttribute(name,value){this[name]=value}};
 const buttons=Array.from(html.matchAll(/data-view="(\w+)"/g),([,view])=>Object.assign(get(view),{dataset:{view}}));
-const ctx={window,Route,LocalLine,DrivingGuide,trafficAt,opts:{weather:'clear',cabin:'desk'},replay:null,
+const ctx={window,Route,RailMotion,LocalLine,DrivingGuide,trafficAt,opts:{weather:'clear',cabin:'desk'},replay:null,routePlan:null,
   powerPrep:{ready:true},stationSession:null,lite:true,active:'vb',view:'cab',scene:'drive',paused:false,dirty:false,
-  $:get,$$:()=>buttons,txt(){},notice(){},dia:{open:false}};
+  $:get,$$:()=>buttons,txt(){},notice(){},resize(){},dia:{open:false}};
 ctx.addEventListener=(name,fn)=>ctx[name]=fn;
 vm.createContext(ctx);
 function run(a,b){

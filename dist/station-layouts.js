@@ -5,6 +5,10 @@
 'use strict';
 window.StationLayouts=(()=>{
  const raw={
+ CCG:[[],0x425c78,'terminal',4,'Four terminal faces; roofed concourse and platform extensions'],
+ MEL:[[-245,25],0x6d8793,'urban',4,'South Mumbai coastal approach'],
+ CYR:[[-230,24],0x617f8b,'urban',4,'Girgaon suburban station'],
+ GTR:[[-244,28],0x7b858d,'urban',4,'South Mumbai suburban station'],
  MMCT:[[-285,-105,34],0x8c4338,'terminal',4,'Four suburban platform faces; linked to long-distance concourse'],
  MX:[[-285,-75],0x78959d,'yard',null,'Racecourse district and suburban railway facilities'],
  PL:[[-315,-98,31],0x87503b,'mill',null,'Mill district; dense redevelopment'],
@@ -12,7 +16,7 @@ window.StationLayouts=(()=>{
  DDR:[[-352,-238,-105,34],0x34677f,'interchange',7,'Western-side interchange; seven platform faces'],
  MRU:[[-264,-66],0x597b76,'urban',null,'Compact residential station'],
  MM:[[-290,-75,35],0x597d73,'junction',null,'Harbour connection and estuary approach'],
- BA:[[-316,-150,22],0x984b36,'heritage',null,'Heritage tiled roof; Harbour interchange'],
+ BA:[[-316,-150,22],0x984b36,'heritage',7,'Heritage tiled roof; Harbour interchange'],
  KHAR:[[-300,-72],0x5a768b,'urban',null,'Suburban station'],
  STC:[[-320,-160,35],0x566e9a,'urban',null,'Western and Harbour line area'],
  VLP:[[-292,-110,30],0x5d8494,'urban',null,'Airport district'],

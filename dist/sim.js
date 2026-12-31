@@ -10,7 +10,7 @@
   const EXTRA_APPROACH = 390; // extra seconds of approach for the longer route
   const CLEAR = 130 + 6, EXIT = 1100 + 10;
   const MAIN_STOP = -50, LOOP_STOP = 845, LOOP_LIMIT = 45 / 3.6;
-  const VB = { length:384, line:130/3.6, traction:.78, service:.69, brake:1.02, jerk:.60, lag:1.6 };
+  const VB = { length:384, line:140/3.6,manualTop:160/3.6, traction:.86, service:.75, brake:1.02, jerk:.66, lag:1.6 };
   const GJ = { length:453, line:95/3.6, traction:.45, service:.45, brake:.78, jerk:.43, lag:1.8 };
 
   function vehicle(model, s, v) {
@@ -72,6 +72,7 @@
     drive(value) {
       if (this.done || !Number.isFinite(value) || (value > 0 && this.brakeHeld)) return false;
       const train = this[this.active];
+      delete train.manualSpeed;
       if (value === 0) {
         train.needsPower = !!train.needsPower || train.power < 0 || train.v === 0;
         // Cut outstanding traction immediately, never step the speed or
@@ -87,6 +88,7 @@
       if (this.brakeHeld || this.needsPower) return false;
       const train = this[this.active];
       train.auto = true;
+      delete train.manualSpeed;
       train.protected = false;
       train.power = 0;
       return true;
@@ -116,21 +118,29 @@
       const remaining = Math.max(.001, stop - train.s);
       const response = Math.min(m.lag, 2 * remaining / Math.max(.01, train.v));
       const desired = clamp((train.target - train.v) / response, -m.brake, traction - drag);
-      const requested = train.power >= 0 ? train.power * traction - drag : train.power * m.brake - drag;
-      // A manual driver can coast or brake earlier, but cannot accelerate through
-      // the speed envelope or a blocked signal. Assistance resumes on cab transfer.
-      const cmd = train.auto ? desired : Math.min(requested, desired);
-      train.protected = !train.auto && requested > desired + .015;
-      if (!train.auto && train.power === 0) train.a = Math.min(0, train.a);
+      const selected=Number.isFinite(train.manualSpeed)&&train.power>=0;
+      const requested = selected
+        ? clamp((train.manualSpeed/3.6-train.v)/1.25,-m.service,traction-drag)
+        : train.power >= 0 ? train.power * traction - drag : train.power * m.brake - drag;
+      // Posted line limits are advisory for manual play. Retain mandatory
+      // stop/interlocking envelopes and the rolling stock's own top speed.
+      const stopTarget=Number.isFinite(stop)?approach(remaining,0,m):Infinity;
+      const stopDemand=clamp((stopTarget-train.v)/response,-m.brake,traction-drag);
+      const cmd=train.auto?desired:Math.min(requested,stopDemand);
+      train.protected=!train.auto&&requested>stopDemand+.015;
+      if (!train.auto && train.power === 0&&!selected) train.a = Math.min(0, train.a);
       train.a += clamp(cmd - train.a, -m.jerk * DT, m.jerk * DT);
-      let v = clamp(train.v + train.a * DT, 0, train.limit);
+      // An assisted takeover from overspeed brakes smoothly, never snaps.
+      const cap=train.auto?Math.max(train.v,train.limit):(m.manualTop||m.line);
+      let v=clamp(train.v+train.a*DT,0,cap);
+      if(selected&&train.manualSpeed===0&&v<.04)v=0;
       train.s += .5 * (train.v + v) * DT;
-      if (m === GJ && train.s >= 0 && train.s - train.length <= EXIT) v = Math.min(v, LOOP_LIMIT);
+      if (m===GJ&&train.auto&&train.s>=0&&train.s-train.length<=EXIT) v=Math.min(v,Math.max(train.v,LOOP_LIMIT));
       if (train.s >= stop || (stop - train.s < .003 && v < .018)) {
         train.s = stop;
         v = 0;
       }
-      if (v === 0 && train.a < 0 || v === train.limit && train.a > 0) train.a = 0;
+      if (v === 0 && train.a < 0 || v === cap && train.a > 0) train.a = 0;
       train.v = v;
       if (train.auto) {
         train.power = v < .01 && cmd <= 0 ? 0 :

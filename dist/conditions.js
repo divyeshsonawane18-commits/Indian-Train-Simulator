@@ -8,7 +8,7 @@ const Conditions=(()=>{
  function bind(model){
    const change=()=>txt('weatherInfo',model.weather==='rain'?'Rain on the windscreen. Cycle wipers with J or the cab button. Mumbai locals take longer to stop.':model.weather==='haze'?'Morning haze shortens the view down the line. Watch for signals.':'Clear morning light with long sightlines.');
    addSetting('weatherSet',model,'weather',Object.entries(presets).map(([value,label])=>[label,value]),change);
-   addSetting('paSet',model,'announcements',[['Faint',true],['Off',false]]);
+   addSetting('paSet',model,'announcements',[['On',true],['Off',false]]);
    addSetting('monitorSet',model,'monitor',[['Braking guide',true],['Off',false]]);
    change();
  }

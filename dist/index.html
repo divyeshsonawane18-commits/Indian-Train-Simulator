@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10161a">
 <title>RailPilot India – Indian Train Simulator Browser Beta</title>
-<meta name="description" content="Drive a Mumbai–Virar local, Vande Bharat to Surat, or tackle the short Kelve Road overtake in RailPilot India's desktop browser train simulation beta.">
+<meta name="description" content="Drive a Churchgate–Virar local, Vande Bharat to Surat, or tackle the short Kelve Road overtake in RailPilot India's desktop browser train simulation beta.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://railpilotindia.com/">
 <meta property="og:title" content="RailPilot India – Indian Train Simulator Browser Beta">
-<meta property="og:description" content="Drive a Mumbai–Virar local, Vande Bharat to Surat, or tackle the short Kelve Road overtake in RailPilot India's desktop browser train simulation beta.">
+<meta property="og:description" content="Drive a Churchgate–Virar local, Vande Bharat to Surat, or tackle the short Kelve Road overtake in RailPilot India's desktop browser train simulation beta.">
 <meta property="og:url" content="https://railpilotindia.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="RailPilot India">
@@ -16,14 +16,14 @@
 <meta property="og:image:alt" content="Vande Bharat and Gujarat Express side by side at Kelve Road in RailPilot India.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="RailPilot India – Indian Train Simulator Browser Beta">
-<meta name="twitter:description" content="Drive a Mumbai–Virar local, Vande Bharat to Surat, or tackle the short Kelve Road overtake in RailPilot India's desktop browser train simulation beta.">
+<meta name="twitter:description" content="Drive a Churchgate–Virar local, Vande Bharat to Surat, or tackle the short Kelve Road overtake in RailPilot India's desktop browser train simulation beta.">
 <meta name="twitter:image" content="https://railpilotindia.com/kelve-road.jpg">
 <meta name="twitter:image:alt" content="Vande Bharat and Gujarat Express side by side at Kelve Road in RailPilot India.">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="cover.webp">
 <link rel="preload" as="image" href="passenger-window.png">
 <link rel="preload" as="image" href="desk-vb.webp"><link rel="preload" as="image" href="desk-gj.webp"><link rel="preload" as="image" href="cab.webp"><link rel="preload" as="image" href="vb-cab.webp">
-<link rel="stylesheet" href="style.css?v=b9d1034324ed"><link rel="stylesheet" href="line-panel.css?v=d735243175d8"></head>
+<link rel="stylesheet" href="style.css?v=3f4f7ce1ecf1"><link rel="stylesheet" href="line-panel.css?v=d735243175d8"></head>
 <body>
 <div id="title">
 <header><div class="brand"><img src="mark.svg" alt="">RAILPILOT <em>INDIA</em></div><nav>
@@ -31,7 +31,7 @@
 <button class="icon help" title="How to play" aria-label="How to play" data-icon="help"></button>
 <button class="icon expand" title="Full screen" aria-label="Full screen" data-icon="expand"></button></nav></header>
 <main>
-<div class="mission"><b></b> WESTERN RAILWAY<span></span> BETA 10</div>
+<div class="mission"><b></b> WESTERN RAILWAY<span></span> BETA 25</div>
 <h1 id="hero">MUMBAI <em>TO</em> SURAT</h1>
 <div class="sub" id="subhead">20901 · Vande Bharat Express</div>
 <div class="route" id="route"><i data-icon="pin"></i><strong>Mumbai Central</strong><b></b>263 km<b></b><strong>Surat</strong></div>
@@ -39,10 +39,10 @@
 </main>
 <footer>
 <div class="choices"><div class="label">CHOOSE YOUR DRIVE</div><div class="trains">
-<button class="train chosen" data-id="route" aria-pressed="true"><span class="mini"><img src="vb.svg" alt=""></span><span><small>MMCT – ST</small><strong>Full journey</strong><span id="routeDuration">25 min · 4 stops</span></span><i></i></button>
-<button class="train" data-id="local" aria-pressed="false"><span class="mini"><img src="local.svg" alt=""></span><span><small>MMCT – VR</small><strong>Mumbai local</strong><span id="localDuration">25 stations</span></span><i></i></button><button class="train" data-id="pass" aria-pressed="false"><span class="mini"><img src="gj.svg" alt=""></span><span><small>2 CABS</small><strong>Kelve overtake</strong><span id="passDuration">90 sec · Quick run</span></span><i></i></button>
+<button class="train chosen" data-id="route" aria-pressed="true"><span class="mini"><img src="vb.svg" alt=""></span><span><small>MMCT – ST</small><strong>Full journey</strong><span id="routeDuration">36 min · 4 intermediate halts</span></span><i></i></button>
+<button class="train" data-id="local" aria-pressed="false"><span class="mini"><img src="local.svg" alt=""></span><span><small>CCG – VR</small><strong>Mumbai limited-stop local</strong><span id="localDuration">33 min · 13 stations</span></span><i></i></button><button class="train" data-id="pass" aria-pressed="false"><span class="mini"><img src="gj.svg" alt=""></span><span><small>2 CABS</small><strong>Kelve overtake</strong><span id="passDuration">90 sec · Quick run</span></span><i></i></button>
 </div></div>
-<div class="launch"><button id="setup"><i data-icon="tune"></i><span id="settingsLabel">Journey settings</span></button><button class="primary" id="start"><i data-icon="play"></i><span id="startLabel">Start journey</span></button></div>
+<div class="launch"><button id="driveMode" hidden aria-pressed="false">Auto Drive: OFF</button><button id="setup"><i data-icon="tune"></i><span id="settingsLabel">Journey settings</span></button><button class="primary" id="start"><i data-icon="play"></i><span id="startLabel">Start journey</span></button></div>
 </footer>
 </div>
 <div id="game" hidden>
@@ -56,6 +56,7 @@
 <button class="icon sound" title="Sound (S)" aria-label="Toggle sound"></button><button class="icon" id="pause" title="Pause (P)" aria-label="Pause" data-icon="pause"></button></nav></div>
 
 <button id="board" hidden aria-label="View journey timetable"><i data-icon="list"></i><strong id="nextName"></strong><span id="kmLeft"></span><time id="routeTime"></time><span id="progressBar"></span></button>
+<div id="driveModeBar" hidden><button id="modeDrive" aria-pressed="false" title="Toggle automatic driving">Auto Drive: OFF</button></div><div id="routeAssist" class="panel" hidden><strong id="approachStop"></strong><span id="approachZone"></span></div><div id="stopPin" hidden aria-hidden="true"><span>STOP HERE</span><b></b></div>
 <div id="rotateTools" class="panel" hidden><button id="rotateLeft" aria-label="Rotate left">Left</button><button id="centerView" aria-label="Return to cab">Cab</button><button id="rotateRight" aria-label="Rotate right">Right</button></div>
 <button id="wipe" class="panel" hidden title="Change windscreen wiper speed (J)"><i data-icon="wipe"></i><span id="wipeLabel">Wiper · Auto</span></button>
 <section id="guide" class="panel" hidden aria-label="Driving monitor">
@@ -66,22 +67,22 @@
 </section>
 <canvas id="linePanel" hidden aria-label="Western Line track diagram"></canvas>
 <div id="cue" aria-live="polite"></div>
-<section id="powerPrep" class="panel" hidden aria-label="Train preparation"><div class="opsHead"><div><small>ELECTRIC TRAIN · PREPARATION</small><strong id="prepTitle">Pantograph lowered</strong></div><span id="prepBadge">0 kV</span></div><div id="prepDetail">Raise pantograph to connect to the overhead wire.</div><div class="opsActions"><button id="prepAction">Raise pantograph</button><button id="prepView">Roof view</button></div></section><section id="stationOps" class="panel" hidden aria-label="Station operations"><div class="opsHead"><div><small id="opsStation"></small><strong id="opsTitle">Doors locked</strong></div><span id="opsBadge">STOPPED</span></div><div id="opsProgress" class="opsProgress" hidden><span id="opsFill"></span></div><div id="opsDetail"></div><div class="opsActions"><button id="opsDoor">Open doors</button><button id="opsView">Platform view</button></div></section><div id="cameraStrip" class="panel" hidden><button data-view="desk">Full cab</button><button data-view="cab">Close cab</button><button data-view="portrait" aria-keyshortcuts="4">Train portrait</button><button data-view="orbit">360° orbit</button><button data-view="chase">Chase</button><button data-view="side">Side</button><button data-view="track">Trackside</button><button data-view="passenger">Passenger seat</button><button data-view="interior">Inside coach</button><button data-view="platform">Station platform</button><button data-view="corridor">Corridor</button><button id="cinema">Hide controls</button></div>
+<section id="powerPrep" class="panel" hidden aria-label="Train preparation"><div class="opsHead"><div><small>ELECTRIC TRAIN · PREPARATION</small><strong id="prepTitle">Driving brake applied</strong></div><span id="prepBadge">0 kV</span></div><div id="prepDetail">Raise pantograph to connect to the overhead wire.</div><div class="opsActions"><button id="prepAction">Release brake</button><button id="prepView">Platform view</button><button id="prepMore" type="button" hidden>More controls</button></div></section><section id="stationOps" class="panel" hidden aria-label="Station operations"><div class="opsHead"><div><small id="opsStation"></small><strong id="opsTitle">Doors locked</strong></div><span id="opsBadge">STOPPED</span></div><div id="opsProgress" class="opsProgress" hidden><span id="opsFill"></span></div><div id="opsDetail"></div><div class="opsActions"><button id="opsDoor">Open doors</button><button id="opsView">Platform view</button><button id="opsMore" type="button" hidden>More controls</button></div></section><div id="cameraStrip" class="panel" hidden><button data-view="desk">Full cab</button><button data-view="cab">Close cab</button><button data-view="portrait" aria-keyshortcuts="4">Train portrait</button><button data-view="orbit">360° orbit</button><button data-view="chase">Chase</button><button data-view="side">Side</button><button data-view="track">Trackside</button><button data-view="passenger">Passenger seat</button><button data-view="interior">Inside coach</button><button data-view="platform">Station platform</button><button data-view="corridor">Corridor</button><button id="cinema">Hide controls</button></div>
 <button id="restore" class="icon" aria-label="Show controls" title="Show controls (H)" data-icon="tune" hidden></button>
 <div id="compactDrive" class="panel" hidden>
- <button id="unfold" aria-controls="console" title="Show all controls (U)">Controls</button>
- <span id="runSpeed">0 <small>km/h</small></span><button id="lessDrive" aria-label="Brake">Brake</button><button id="neutralDrive" title="Coast or release the brake (0)">Coast</button><button id="moreDrive" aria-label="Power +">Power +</button><button id="quickHorn" title="High horn" aria-label="High horn"><i data-icon="horn"></i></button>
+ <button id="unfold" aria-controls="console" title="Show all controls (U)">More</button>
+ <span id="runSpeed">0 <small>km/h</small></span><button id="lessDrive" aria-label="Brake">Brake</button><button id="neutralDrive" title="Release the applied brake (0)" hidden>Release brake</button><button id="downDrive" aria-label="Power down" title="Reduce target by 20 km/h">Power −</button><button id="moreDrive" aria-label="Power +">Power +</button><button id="quickHorn" title="High horn" aria-label="High horn"><i data-icon="horn"></i></button><button id="quickStop" aria-label="Emergency brake" title="Emergency brake (X)">E-stop</button>
 </div>
 <div id="console">
-<button id="fold" class="panel" aria-label="Collapse controls" hidden>Fold controls</button>
+<button id="fold" class="panel" aria-label="Collapse controls" hidden>Simplify</button>
 <div class="speed panel">
 <div id="gauge"><svg viewBox="0 0 100 100"><path d="M17 81 A45 45 0 1 1 83 81" pathLength="100"/><path id="arc" d="M17 81 A45 45 0 1 1 83 81" pathLength="100"/></svg><div><strong id="speed">0</strong><small>km/h</small></div></div>
 <div class="status"><div id="aspect"><i></i><span>Clear</span></div><small id="signalDistance">Signal ahead</small><div class="limit"><div id="limit">130</div><small>Limit</small></div></div>
 </div>
 <div class="drive panel">
-<div class="driveTop"><button id="assist" title="Resume assisted driving (A)">Assisted</button><span id="lever">Coast</span></div>
-<input type="range" min="-100" max="100" step="10" value="0" id="power" aria-label="Power or brake">
-<div class="pedals"><button id="brake" title="Add 10% braking (↓)">Brake</button><button id="coast" title="Coast or release the brake (0)">Coast</button><button id="ease" aria-label="Reduce power" title="Reduce effort by 10% (−)">−</button><button id="throttle" title="Add 10% power (↑)">Power +</button><button id="urgent" title="Emergency brake (X)" aria-label="Emergency brake">E-stop</button></div>
+<div class="driveTop"><button id="assist" title="Resume assisted driving (A)">Assisted</button><span id="lever">Select speed</span></div>
+<input type="range" min="0" max="8" step="1" value="0" id="power" aria-label="Target speed step">
+<div class="pedals"><button id="brake" title="Apply service brake (B)">Brake</button><button id="coast" title="Release the applied brake (0)" hidden>Release brake</button><button id="ease" aria-label="Reduce effort" title="Decrease target (−)" hidden>−</button><button id="powerDown" aria-label="Power down" title="Reduce target by 20 km/h">Power −</button><button id="throttle" title="Increase target by 20 km/h (↑)">Power +</button><button id="urgent" title="Emergency brake (X)" aria-label="Emergency brake">E-stop</button></div>
 </div>
 <div class="extras"><button id="horn" class="icon" aria-label="High horn" title="High horn (Space)"><i data-icon="horn"></i>High</button><button id="lowHorn" class="icon" aria-label="Low horn" title="Low horn (N)"><i data-icon="horn"></i>Low</button><button id="lamp" class="icon" aria-label="Headlights" title="Headlights (L)"><i data-icon="lamp"></i><span id="lampLabel">Dim</span></button><button class="icon" id="fast" title="Time multiplier (F)" aria-label="Time multiplier">1×</button></div>
 </div>
@@ -89,6 +90,6 @@
 <div id="loading" hidden>Preparing the line…</div>
 </div>
 <dialog id="dialog"><div class="modal"><button id="close" aria-label="Close" data-icon="close"></button><div id="content"></div></div></dialog>
-<script src="route.js?v=641d363f62af"></script><script src="station-layouts.js?v=f6585b653f05"></script><script src="power-prep.js?v=87c0d07c8316"></script><script src="alignment.js?v=8babf2715441"></script><script src="sim.js?v=c93889ec4f69"></script><script src="journey.js?v=c00e8ed300cb"></script><script src="three.min.js?v=170c6789f432"></script><script src="trains.js?v=4ca3b988bcff"></script><script src="world.js?v=4422e5ca42ba"></script><script src="fallback.js?v=ca681cb05ead"></script><script src="corridor.js?v=525007d24b6f"></script><script src="pacing.js?v=e10f5b2bdb61"></script><script src="instruments.js?v=135d42f758d3"></script><script src="soundscape.js?v=aad22cb6c8b5"></script><script src="local.js?v=3576c06ce5df"></script><script src="station-ops.js?v=1dd3f79b65a6"></script><script src="interior.js?v=ef2f7c2c3164"></script><script src="rain-glass.js?v=25e48a64a912"></script><script src="driving-guide.js?v=a6ee7f4710c3"></script><script src="platform-pa.js?v=76c6e1e7be27"></script><script src="drive-hud.js?v=e1e091230474"></script><script src="station-art.js?v=4061b6448b31"></script><script src="line-panel.js?v=c1a6199255ab"></script><script src="app.js?v=ced8d1d97c10"></script>
-<script src="conditions.js?v=803934d80583"></script><script src="beta.js?v=abcb9cc95761"></script>
+<script src="route.js?v=6b01ee536281"></script><script src="station-layouts.js?v=2f24d2787a0d"></script><script src="station-finish.js?v=a38c1a3f1ffe"></script><script src="power-prep.js?v=b64f953ce7ef"></script><script src="alignment.js?v=784cc87f0bea"></script><script src="sim.js?v=c5503c3bae5b"></script><script src="journey.js?v=1ae0c8d543ca"></script><script src="three.min.js?v=170c6789f432"></script><script src="blender-mumbai-data.js?v=a631582df2ff"></script><script src="blender-mumbai.js?v=2f537f43f4d4"></script><script src="meshy/kiosk-data.js?v=80587e5c3679"></script><script src="meshy-kiosk.js?v=e05e67a2eec8"></script><script src="trains.js?v=f56d67b68a59"></script><script src="world.js?v=9e200a876ff9"></script><script src="fallback.js?v=470c64bd318a"></script><script src="corridor.js?v=8903f176fb1c"></script><script src="pacing.js?v=ceae6f95916d"></script><script src="instruments.js?v=1720b5ae8766"></script><script src="soundscape.js?v=8425141d4cfa"></script><script src="local.js?v=949824b50dc1"></script><script src="station-ops.js?v=aac231188dcf"></script><script src="auto-drive.js?v=f5cac7356686"></script><script src="route-edit.js?v=50fc6c21334d"></script><script src="interior.js?v=fc5c10be655b"></script><script src="rain-glass.js?v=25e48a64a912"></script><script src="driving-guide.js?v=f6cfd154212c"></script><script src="platform-pa.js?v=9d4d66da0981"></script><script src="drive-hud.js?v=7c6e68cd1838"></script><script src="station-art.js?v=4061b6448b31"></script><script src="line-panel.js?v=c1a6199255ab"></script><script src="cab-fit.js?v=3f52ac637f66"></script><script src="app.js?v=386fd454fe06"></script>
+<script src="conditions.js?v=6ea060aa31b6"></script><script src="beta.js?v=4383f51ef101"></script>
 </body></html>

@@ -27,7 +27,7 @@ for(const mode of ['manual','assisted','recovery','mixed']){
   }
  }
  check(sim.done&&passed===falling,mode+' covered all lower boards through Surat');
- check(smallestMargin>0,mode+' arrived below the limit before the clamp');
+ check(['manual','mixed'].includes(mode)?smallestMargin<0:smallestMargin>0,mode+' manual freedom / automatic limit compliance');
  check(peak<=1.02001,mode+' Vande Bharat peak acceleration or braking '+peak);
  check(peakGujarat<=.78001,mode+' Gujarat Express peak acceleration or braking '+peakGujarat);
  check(sim.releaseTime>sim.alongsideTime&&sim.alongsideTime>0,mode+' Kelve pass retained');

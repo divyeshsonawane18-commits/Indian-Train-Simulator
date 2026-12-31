@@ -58,7 +58,7 @@
    audio.play().catch(()=>{})
  }
  function reset(){hist.clear();past=-1;lastKey='';deck=0;lastEye=0;dragging=false}
- function frame(f,rolling,passage,platform,brake,ratio){
+ function frame(f,rolling,passage,platform,brake,ratio,visual=f){
    const {state:s,eye,aim,view,active}=f,car=s[active],cab=view==='cab'||view==='passenger'||view==='interior';
    rain.volume=f.weather==='rain'?(view==='cab'?.58:cab?.69:.87):0;
    if(f.weather==='rain')pan(rain,0,view==='cab'?5100:cab?7600:15500);
@@ -141,17 +141,20 @@
    // Ease changes between visible consists. No ramp through a seek or jump.
    const target=Math.min(1,Math.sqrt(total));
    deck=resetFrame?target:deck+(target-deck)*Math.min(1,Math.abs(dt)/(rate*.092));
-   const roll=ramp(speed/24),near=trackside?0:view==='corridor'?.52:1;
+   const roll=ramp(speed/45),near=trackside?0:view==='corridor'?.52:1;
    const river=window.Route.bridge(car.s);
-   rolling.volume=s.local?Math.min(.72,near*(.54*roll+(river?.12*roll:0))):Math.min(.60,near*(.045+.32*roll+(river?.11:0)));
-   rolling.playbackRate=clamp(.57+speed*.022,.60,1.49);
+   const fast=ramp((speed-20)/24.45);
+   rolling.volume=s.local?Math.min(.72,near*(.54*roll+(river?.12*roll:0))):Math.min(.78,near*(.045+.48*roll+.20*fast*fast+(river?.11*roll:0)));
+   rolling.playbackRate=clamp(.60+speed*.028+.24*fast,.60,2.1);
    passage.volume=Math.min(.77,deck*(cab?.62:.75));
    passage.playbackRate=clamp(noiseSpeed||1,.63,1.64);
    wheels.volume=Math.min(.85,(s.local?.11:.19)*near*roll+deck*(.42+.13*group));
-   wheels.playbackRate=clamp(peak>.14?noiseSpeed*guard:.58+.02*speed,.55,1.55);
-   pan(wheels,xpan*.86,cut);pan(passage,xpan,cut);pan(rolling,0,cab?(s.local?4500:2800):9200);
-   const st=window.Route.nearest(car.s);
-   platform.volume=(f.inside||view==="passenger"||view==="interior"?0:cab?.12:.33)*ramp((420-Math.abs(st.s-150-car.s))/210)*ramp((27-speed)/23);
+   wheels.playbackRate=clamp(peak>.14?noiseSpeed*guard:.58+.027*speed,.55,1.82);
+   pan(wheels,xpan*.86,cut);pan(passage,xpan,cut);pan(rolling,0,cab?(s.local?4500:2400+speed*85+fast*1800):9200);
+   const vz=-visual.eye[2],places=visual.compressed?.compact??(s.local?LocalLine.stops:Route.places);
+   let stationDistance=Infinity;for(const p of places)stationDistance=Math.min(stationDistance,Math.max((p.from??p.s-425)-vz,vz-(p.to??p.s+50),0));
+   platform.volume=(f.inside||view==="passenger"||view==="interior"?0:cab?.26:.55)*ramp(1-stationDistance/115);
+   pan(platform,0,cab?2600:7800);
    if(!resetFrame&&car.auto&&!dragging&&car.a<-.30&&speed>1.5)hit(brake,.24,.94,0,6600);
    if(car.a<-.3)dragging=true;if(car.a>-.05)dragging=false;
    if(!resetFrame&&speed>.8&&near>.1){

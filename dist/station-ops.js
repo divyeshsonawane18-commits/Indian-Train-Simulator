@@ -12,7 +12,7 @@ class StationOps {
   const c=data.call;
   if(c&&Number.isInteger(c.index)&&c.index>=0&&c.index<=lastIndex&&['locked','opening','boarding','ready','closing','dispatch'].includes(c.phase)){
    this.call={index:c.index,phase:c.phase,elapsed:clamp(Number(c.elapsed)||0,0,BOARD_SECONDS),door:clamp(Number(c.door)||0,0,1),
-    released:c.phase==='dispatch'&&c.door===0&&c.released===true};
+    released:c.released===true&&(c.index===0||c.phase==='dispatch'&&c.door===0)};
   }
  }
  detect(s,automatic=false){if(!s.journey||s.canSwitch||s.vb.v>.08||this.call)return false;
@@ -36,10 +36,19 @@ class StationOps {
   else if(c.phase==='boarding'){c.elapsed=Math.min(BOARD_SECONDS,c.elapsed+dt);if(c.elapsed>=BOARD_SECONDS)c.phase='ready'}
   else if(c.phase==='closing'){c.elapsed+=dt;c.door=1-clamp(c.elapsed/CLOSE_SECONDS,0,1);if(c.door===0){c.phase='dispatch';c.elapsed=0}}
  }
+ releaseForPreparation(){if(this.call?.index!==0||this.phase!=='locked')return false;this.call.released=true;return true}
  get brakeHeld(){return this.active&&!this.final&&!this.call.released}
  release(){
   if(this.phase!=='dispatch'||this.call.door!==0||!this.brakeHeld)return false;
   this.call.released=true;return true
+ }
+ // The actual manual departure handler shared by the UI and tests.
+ // The door cycle and explicit release are mandatory; timetable hold is
+ // optional once the player has completed those steps.
+ departManual(sim,power){
+  if(this.phase!=='dispatch'||this.final||this.brakeHeld||sim.brakeHeld||this.call.door!==0||!Number.isFinite(power)||power<=0)return false;
+  if(!sim.releaseStationHold(this.call.index)||!sim.drive(power))return false;
+  return this.dispatch()
  }
  dispatch(){
   if(this.phase!=='dispatch'||this.call.door!==0||this.brakeHeld)return false;
@@ -55,7 +64,7 @@ globalThis.boardingActors=(op,front,road,side=-1,local=false)=>{
  if(!op||!['boarding','ready','closing'].includes(op.phase))return [];
  const p=op.progress,people=[];
  if(local){
-  const busy=[0,4,7,11,17,20,22,24].includes(op.index),count=busy?42:30;
+  const busy=[0,4,8,11,15,21,24,26,28].includes(op.index),count=busy?42:30;
   for(let j=0;j<count;j++){const coach=1+Math.floor(j/6),slot=j%6,door=front-coach*22-[5.08,11.03,16.99][slot%3],out=slot<2,delay=(j%5)*.026;
    const start=out?.025+delay:.36+delay+(slot>3?.11:0),end=start+(out?.31:.30);
    if(out&&(p<start||p>end+.13)||!out&&p>end)continue;

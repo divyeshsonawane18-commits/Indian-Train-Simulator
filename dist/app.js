@@ -22,12 +22,12 @@ const names={vb:'Vande Bharat',gj:'Gujarat Express'},ids={vb:20901,gj:22953},vie
 const dia=$('dialog'),content=$('content'),rolling=new Audio('rolling.mp3'),horn=new Audio('airhorn-high.mp3');
 const bass=new Audio('airhorn-low.mp3'),hiss=new Audio('air.mp3'),clack=new Audio('lever.mp3');
 clack.volume=.28;hiss.volume=.41;bass.volume=.7;
-const platform=new Audio('platform.mp3');platform.loop=true;platform.volume=0;
+const platform=new Audio('platform-ambience.mp3');platform.loop=true;platform.volume=0;
 const passage=new Audio('pass.mp3');
 passage.loop=true;passage.volume=0;passage.preservesPitch=false;
 rolling.loop=true;rolling.preservesPitch=false;horn.volume=.58;
 horn.preservesPitch=bass.preservesPitch=false;
-const opts={sixLine:true,announcements:true,weather:'clear',monitor:true,cabin:'desk',route:true,local:false,checked:false,manual:false,pace:'standard',active:'vb',long:false,delayed:false,quality:'Auto',stationOps:true};
+const opts={sixLine:true,announcements:true,weather:'clear',monitor:true,cabin:'desk',route:true,local:false,checked:false,manual:false,pace:'journey',active:'vb',long:false,delayed:false,quality:'Auto',stationOps:true,autopilot:false};
 let active='vb',sim,renderer,rendererMode='',lite,canvas,view='cab',paused=false,scene='menu',replay=null,rate=1,lastTime=0,muted=false,hold=false,dirty=true,prePause='drive',temp='',tempTo=0;
 const clip=(n,a,b)=>Math.max(a,Math.min(b,n)),smooth=x=>(x=clip(x,0,1),x*x*(3-2*x));
 window.loopX=s=>-5.6*smooth(s/130)*smooth((1100-s)/130);
@@ -85,23 +85,30 @@ function dismiss(){if(scene==='done')return;if(dia.open)dia.close();if(scene==='
 dia.oncancel=e=>{e.preventDefault();dismiss()};$('close').onclick=dismiss;
 const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';
 function resize(){
+ const g=$('game'),fit=window.CabFit?.fit(innerWidth,innerHeight,matchMedia('(pointer:coarse)').matches);
+ const fitted=view==='cab'&&fit?.enabled;
+ g.classList.toggle('cabFit',!!fitted);
+ if(fitted){g.style.setProperty('--cab-fit-w',fit.width+'px');g.style.setProperty('--cab-fit-h',fit.height+'px')}
  if(!renderer)return;
- let w=innerWidth,h=innerHeight,simple=canvas.dataset.renderer==='canvas',p=Math.min(devicePixelRatio||1,simple?1.1:lite?1.3:1.8,Math.sqrt((simple?810000:lite?1000000:2700000)/(w*h)));
+ let w=fitted?fit.width:innerWidth,h=fitted?fit.height:innerHeight,simple=canvas.dataset.renderer==='canvas';
+ const detailed=simple&&opts.quality!=='Light'&&(opts.quality==='High'||(!fitted&&(navigator.deviceMemory??6)>=6));
+ const p=Math.min(devicePixelRatio||1,simple?(detailed?1.35:1.1):lite?1.3:1.8,Math.sqrt((simple?(detailed?1120000:810000):lite?1000000:2700000)/(w*h)));
  renderer.resize(w,h,p);dirty=true
 }
 addEventListener('resize',resize);
 function createGraphics(force=false){
- const mode=opts.quality,geometry=mode+':'+Alignment.sixLine;
+ const mode=opts.quality,compact=sim?.journey&&!replay?RouteEdit.prepare(routePlan,!!sim.local):null,geometry=mode+':'+Alignment.sixLine+':'+(compact?compact.rate+':'+compact.isLocal:'full');
  if(renderer&&rendererMode===geometry&&!force)return;
  if(renderer)renderer.dispose();
  rendererMode=geometry;lite=mode==='Light'||(mode==='Auto'&&(matchMedia('(pointer:coarse)').matches||innerWidth<800||navigator.deviceMemory<=4));
  const newCanvas=()=>{canvas=document.createElement('canvas');$('viewport').replaceChildren(canvas)};newCanvas();
  try{
  if(force||!canvas.getContext('webgl2',{antialias:!lite,powerPreference:lite?'low-power':'high-performance'}))throw Error('Using Canvas');
- renderer=createWorld(canvas,lite);
+ renderer=createWorld(canvas,lite,compact);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();createGraphics(true);notice('Lightweight view enabled')},{once:true});
  canvas.dataset.renderer=lite?'3d-light':'3d-high'
  }catch(e){
+ console.warn('RailPilot graphics compatibility mode:',e.message);
  newCanvas();lite=true;renderer=createFallbackRenderer(canvas);canvas.dataset.renderer='canvas'
  }
  resize()
@@ -129,7 +136,7 @@ function setView(which){
  $('passengerCab').hidden=true; $('game').classList.toggle('passengerMode',['passenger','interior'].includes(view));
  $('game').classList.toggle('desk',rig.wide);
  $('view').lastElementChild.textContent=viewNames[views.indexOf(which)];$('cameraStrip').hidden=true;
- $$('[data-view]').forEach(b=>{const selected=b.dataset.view===which;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected))});dirty=true
+ $$('[data-view]').forEach(b=>{const selected=b.dataset.view===which;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected))});resize();dirty=true
 }
 $('view').onclick=()=>$('cameraStrip').hidden=!$('cameraStrip').hidden;
 $$('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
@@ -184,7 +191,7 @@ function switchTrain(){
  if(sim.journey&&!sim.canSwitch&&!replay){openTimetable();return}
  if(!replay&&sim.brakeHeld)return requireRelease();
  if(!replay&&sim.needsPower)return requirePower();
- active=other(active);if(!replay)sim.select(active);dirty=true;tempTo=0;hold=false
+ active=other(active);if(!replay){sim.select(active);if(window.AutoDrive?.enabled&&active==='gj')takeManual()}dirty=true;tempTo=0;hold=false
 }
 $('switch').onclick=switchTrain;
 // Manual controls request effort. Only the fixed-step train models change
@@ -204,38 +211,62 @@ function drive(p,release=false){
  p=clip(Math.round(p*10),-10,10)/10;
  if(sim.journey&&stationSession?.active){
    if(stationSession.phase!=='dispatch'||stationSession.final){notice('Complete the door procedure first');return false}
-   if(stationSession.brakeHeld){
+   if(stationSession.brakeHeld||sim.brakeHeld){
      if(!release||p!==0)return requireRelease();
-     if(!stationSession.release())return false;
-     sim.drive(0);playEffect(hiss);saveTrip();
+     if(stationSession.brakeHeld&&!stationSession.release())return false;
+     sim.drive(0);if(window.AutoDrive?.enabled)takeManual();playEffect(hiss);saveTrip();
      notice('Brake released · 0% power · Tap Power +',1800);return true
    }
-   if(p>0)return dispatchStation(p);
+   if(p>0){const dispatched=dispatchStation(p);if(dispatched&&window.AutoDrive?.enabled)takeManual();return dispatched}
    // A new brake request after release must lock the train again.
-   if(p<0){stationSession.call.released=false;playEffect(hiss);saveTrip();return true}
+   if(p<0){stationSession.call.released=false;if(window.AutoDrive?.enabled)takeManual();playEffect(hiss);saveTrip();return true}
    notice('Apply power to depart');return false
  }
  if(sim.journey&&sim.dwell){notice('Doors open · Waiting for departure');return false}
  if(sim.brakeHeld&&p>=0&&(!release||p!==0))return requireRelease();
  if(!sim.drive(p))return false;
+ if(window.AutoDrive?.enabled)takeManual();
  if((p<0&&previous>=0)||(p===0&&previous<0))playEffect(hiss);
  else if(previous!==p)playEffect(clack);
  if(release&&previous<0){
-   notice(car.v>.1?'Brake released · Coasting at 0% power':'Brake released · Tap Power +',1650);
+   notice('Brake released · Tap Power +',1650);
    saveTrip()
  }
  dirty=true;
  return true
 }
+function speedTop(){return sim.local?110:active==='gj'?95:160}
+function selectedSpeed(){
+ const car=sim[active],max=speedTop();
+ if(!car.auto&&Number.isFinite(car.manualSpeed))return car.manualSpeed;
+ return car.v<.1?0:Math.min(max,Math.round(car.v*3.6/20)*20)
+}
+function selectSpeed(kmh){
+ if(!sim||sim.brakeHeld||stationSession?.brakeHeld)return requireRelease();
+ const max=speedTop(),target=clip(kmh,0,max);
+ // Keep station dispatch, power preparation, manual takeover and latches
+ // on the existing drive path. The command is a speed setpoint, not effort.
+ if(!drive(target>0?Math.max(.1,target/max):0))return false;
+ sim[active].manualSpeed=target;
+ if(target>0)sim[active].needsPower=false;
+ else sim[active].needsPower=true;
+ notice('Target speed · '+target+' km/h',1050);
+ saveTrip();return true
+}
+function speedStep(dir){
+ const max=speedTop(),current=selectedSpeed();
+ const next=dir>0?Math.min(max,Math.floor(current/20)*20+20):Math.max(0,Math.ceil(current/20)*20-20);
+ return selectSpeed(next)
+}
 function inc(dir){
- const car=sim[active],current=car.auto?0:Math.round(car.power*10);
- const demand=dir>0?Math.max(0,current)+1:Math.min(0,current)-1;
- drive(demand/10)
+ if(dir>0)return speedStep(1);
+ const car=sim[active],current=car.auto?0:Math.min(0,Math.round(car.power*10));
+ return drive((current-1)/10)
 }
 $('power').oninput=e=>{
- if(!drive(+e.target.value/100))e.target.value=Math.round(sim[active].power*10)*10
+ if(!selectSpeed(Math.min(speedTop(),Number(e.target.value)*20)))e.target.value=Math.ceil(selectedSpeed()/20)
 };
-$('brake').onclick=()=>inc(-1);$('throttle').onclick=()=>inc(1);$('coast').onclick=()=>drive(0,true);
+$('brake').onclick=()=>inc(-1);$('throttle').onclick=()=>speedStep(1);$('coast').onclick=()=>{if(sim.brakeHeld||stationSession?.brakeHeld)drive(0,true)};
 $('assist').onclick=()=>{
  if(replay||paused||scene!=='drive')return;
  if(sim.journey&&!powerPrep?.ready){notice('Complete train preparation first');return}
@@ -243,20 +274,18 @@ $('assist').onclick=()=>{
  if(sim.dwell){notice('Doors open · Waiting for departure');return}
  if(sim.brakeHeld)return requireRelease();
  if(sim.needsPower)return requirePower();
- if(sim[active].auto){drive(sim[active].power);notice('Manual control · Signal protection on')}
+ if(sim[active].auto){selectSpeed(selectedSpeed());notice('Manual control · Signal protection on')}
  else{sim.assist();notice('Assisted driving resumed')}
 };
-$('ease').onclick=()=>{
- const notch=Math.round(sim[active].power*10);
- drive(Math.sign(notch)*Math.max(0,Math.abs(notch)-1)/10)
-};
+$('powerDown').onclick=()=>speedStep(-1);
+$('ease').onclick=()=>speedStep(-1);
 $('urgent').onclick=()=>{
  if(stationSession?.active&&stationSession.brakeHeld)return;
  if(drive(-1))notice('Emergency brake · Tap Release or press 0',1800)
 };
 $('power').onpointerdown=()=>{hold=true};$('power').onpointercancel=$('power').onpointerup=$('power').onchange=()=>{hold=false};
 function changeRate(){
- if(sim.journey){openPace();return}
+ if(sim.journey){notice('Journey duration is fixed',2000);return}
  rate=rate===1?2:rate===2?4:1;
  $('fast').textContent=rate+'×';if(sim.gj.s-sim.vb.s<650&&sim.gj.s-sim.vb.s>-420){rate=1;$('fast').textContent='1×';notice('Real-time speed during the overtake')}else if(rate!==1)notice('Fast-forward stops before the pass')
 }
@@ -267,23 +296,24 @@ function back(){
  dia.close();paused=true;scene='menu';replay=null;$('game').hidden=true;$('title').hidden=false;updateAudio()
 }
 function begin(startView=opts.cabin,resume=null){
+ if(opts.route)opts.pace='journey';
  if(dia.open)dia.close();clearView(false);
  if(resume&&typeof saved?.sixLine==='boolean')opts.sixLine=saved.sixLine;
  Alignment.setSixLine(opts.sixLine);
  sim=resume||(opts.route?(opts.local?new LocalJourney(opts):new Journey(opts)):new Sim(opts));active=sim.active;
  for(const [el,file] of [[horn,sim.local?'local-horn.mp3':'airhorn-high.mp3'],[bass,sim.local?'local-horn-low.mp3':'airhorn-low.mp3'],[rolling,sim.local?'local-running.mp3':'rolling.mp3'],[passage,sim.local?'local-passing.mp3':'pass.mp3']]){if(!el.src.endsWith('/'+file))el.src=file}
- if(!resume&&opts.manual)sim.drive(0);
+ if(!resume&&(opts.route?!opts.autopilot:opts.manual))sim.drive(0);
  hold=false;rig.lamps={vb:1,gj:1};
  if(resume&&saved?.lamps){for(const id of ['vb','gj'])if([0,1,2].includes(saved.lamps[id]))rig.lamps[id]=saved.lamps[id]}
  Conditions.begin(resume?saved:null);tripStart(resume);paused=false;replay=null;tempTo=0;rate=1;scene='loading';$('fast').textContent='1×';
  $('console').hidden=false;$('replayBar').hidden=true;$('title').hidden=true;$('game').hidden=false;$('loading').hidden=false;
- setView(typeof startView==='string'?startView:'cab');rolling.currentTime=0;rolling.volume=.15;passage.volume=0;platform.volume=0;
+ setView(sim.journey&&(!powerPrep?.ready||stationSession?.call?.index===0&&stationSession.phase!=='dispatch')?'platform':typeof startView==='string'?startView:'cab');rolling.currentTime=0;rolling.volume=.15;passage.volume=0;platform.volume=0;
  window.CorridorSound?.reset();
  PlatformPA.reset(sim,!!resume,!muted&&opts.announcements);
  DriveHUD.reset();
  if(!muted){window.CorridorSound?.start([rolling,passage,platform,horn,bass,hiss,clack]);rolling.play().catch(()=>{});passage.play().catch(()=>{});platform.play().catch(()=>{})}
  requestAnimationFrame(()=>{setTimeout(async()=>{
- try{await Promise.all([window.sceneryReady,window.rollingStockReady,window.stationArtReady]);createGraphics();scene='drive';draw(sim.snapshot());$('loading').hidden=true;lastTime=performance.now();updateAudio()}
+ try{await Promise.all([window.sceneryReady,window.rollingStockReady,window.stationArtReady,window.meshyKioskReady]);createGraphics();scene='drive';draw(sim.snapshot());$('loading').hidden=true;lastTime=performance.now();updateAudio()}
  catch(e){console.error(e);back();popup('DRIVE','Unable to load','<p>Reload the page to restore the game files.</p>',[['Reload',()=>location.reload()]])}
  },30)})
 }
@@ -327,10 +357,15 @@ $('leaveReplay').onclick=endReplay;
 function playReplay(){if(replay.t>=replay.max)replay.t=replay.min;replay.paused=!replay.paused;$('playPause').innerHTML=icon(replay.paused?'play':'pause');updateAudio();dirty=true}
 $('playPause').onclick=playReplay;$('scrub').oninput=e=>{replay.t=+e.target.value;dirty=true};
 function camera(s){
- const v=active==='vb',lead=s[active],d=s.vb.s-s.gj.s,at=lead.s,layout=s.journey&&window.Alignment,road=s.local?LocalLine.road:layout?layout.x:()=>0,x=v?road(at):loopX(at),portrait=innerHeight>innerWidth,side=v?-1:1;
- let eye,aim,look=0,fov=portrait?78:58;const speedFactor=Math.min(1,lead.v/22),bob=(Math.sin(at*.193)*.012+Math.sin(at*.61)*.004)*speedFactor;
+ const v=active==='vb',lead=s[active],d=s.vb.s-s.gj.s,at=lead.s,layout=s.journey&&window.Alignment,road=s.local?LocalLine.road:layout?layout.x:()=>0,x=v?road(at):loopX(at),portrait=innerHeight>innerWidth&&!(view==='cab'&&$('game').classList.contains('cabFit')),side=v?-1:1;
+ let eye,aim,platformStation=null,look=0,fov=portrait?78:58;// Cues use rendered metres, not accelerated route chainage. Mild suspension
+ // travel and a little more visible foreground make speed legible without
+ // artificially racing scenery or introducing motion blur.
+ const motionS=s.journey&&typeof routePlan!=='undefined'&&routePlan&&window.RouteEdit?RouteEdit.spacing(routePlan.rate,!!s.local,routePlan.fixed).map(at):at;
+ const speedFactor=Math.min(1.65,lead.v/26),speedCue=RailMotion.cue(lead.v);
+ const bob=(Math.sin(motionS*.53)*.014+Math.sin(motionS*1.17)*.005)*speedFactor;
  const move=layout&&!s.local&&layout.moves.find(m=>at>=m.from&&at<m.to),onPoints=v?!!move:at>0&&at<130||at>970&&at<1100;
- const sway=(Math.sin(at*.093)*.014+Math.sin(at*.29)*.007+(onPoints?.023*Math.sin(at*.61):0))*speedFactor;
+ const sway=(Math.sin(motionS*.27)*.020+Math.sin(motionS*.72)*.009+(onPoints?.023*Math.sin(motionS*2.1):0))*speedFactor;
  if(view==='cab'){
  const near=smooth((d+620)/155)*(1-smooth((d-20)/58));
  // Turn towards the adjacent driver's window. During replay the close pass is slowed.
@@ -350,15 +385,15 @@ function camera(s){
  eye[0]+=sway;eye[2]+=rig.wide?.9:0;
  // The wider lens sees the same rail at a lower horizon through a shorter windshield.
  const full=rig.wide?1-look:0;
- fov+=full*(portrait?1:8);
- const nod=(.0025*Math.sin(at*.266)*speedFactor-.006*lead.a);
+ fov+=full*(portrait?1:8)+speedCue*(1-look)*(portrait?9:15);
+ const nod=(.0025*Math.sin(motionS*.57)*speedFactor-.006*lead.a);
  // Look through the bend, with a small lateral acceleration response.
  if(!rig.turned&&s.journey&&!s.canSwitch){
    const bend=layout?.bend(at)||0;
    slope+=bend*25*speedFactor;
    eye[0]+=clip(lead.v**2*bend*.14,-.06,.06)
  }
- const down=(portrait?2.25:1.55)+full*(portrait?4.05:3.55);
+ const down=(portrait?2.25:1.55)+full*(portrait?4.05:3.55)+3.0*speedCue*(1-look);
 
  aim=[eye[0]+Math.sin(yaw+slope)*15,eye[1]-down+(rig.tilt+nod)*15,eye[2]-Math.cos(yaw+slope)*15];
  }else if(view==='orbit'){
@@ -384,8 +419,8 @@ function camera(s){
    fov=Math.max(46+24*narrow,Math.atan(.303/Math.max(.29,aspect))*360/Math.PI)
  }else if(view==='chase'){
  let near=clip(1-Math.abs(d)/560,0,1),behind=portrait?31:23;
- eye=[x+(v?(s.journey?3.9:5.8):-5.8),s.journey?6.55:portrait?10.7:9.4,-at-behind];
- aim=[x+side*near*2.4,1.55,-at+4];fov=portrait?57:43
+ eye=[x+(v?(s.journey?3.9:5.8):-5.8),s.journey?6.55-2.05*speedCue:portrait?10.7:9.4,-at-behind];
+ aim=[x+side*near*2.4,1.55,-at+4];fov=(portrait?57:43)+5*speedCue
  }else if(view==='side'){
  eye=[x+side*1.86,2.78+bob,-at+4];let bias=clip((v?-d:d)*.11,-12,12);
  aim=[eye[0]+side*5.6,2,eye[2]-bias];fov=portrait?83:68
@@ -393,8 +428,9 @@ function camera(s){
  const seat=at-(s.local?33:36),px=v?road(seat):loopX(seat),y=(view==='passenger'?-Math.PI/2:0)+rig.yaw;
  eye=[px+(view==='passenger'?-.78:0),view==='passenger'?2.46+bob:2.94+bob,-seat+(view==='passenger'?-1.55:0)];aim=[eye[0]+Math.sin(y)*15,eye[1]+rig.tilt*15,eye[2]-Math.cos(y)*15];fov=portrait?85:74;
  }else if(view==='platform'){
- const station=stationSession?.call?(s.local?LocalLine.stops:Route.stops)[stationSession.call.index]:s.journey?(Route.places.find(p=>p.s>=at-40)||Route.places.at(-1)):{s:870,code:'KLV'};
+ const station=stationSession?.call?(s.local?LocalLine.stops:Route.stops)[stationSession.call.index]:s.journey?((window.RouteEdit?.selectedPlaces(s.local)||Route.places).find(p=>p.s>=at-40)||(window.RouteEdit?.selectedPlaces(s.local)||Route.places).at(-1)):{s:870,code:'KLV'};
  if(!rig.platformAnchor)rig.platformAnchor={s:station.s-(stationSession?.active?(s.local?63:39):145),code:station.code};
+ platformStation=Route.places.find(p=>p.code===rig.platformAnchor.code)||station;
  let anchor=rig.platformAnchor.s;const roadX=v?road(anchor):loopX(anchor),gap=at-anchor;
  const watch=s.local?5.8:4.6;
  eye=[roadX-watch,2.72,-anchor];const base=Math.atan2(watch,clip(gap-16,-22,22)),y=base+rig.yaw;aim=[eye[0]+Math.sin(y)*15,eye[1]-.57+rig.tilt*15,eye[2]-Math.cos(y)*15];fov=portrait?76:65;
@@ -428,7 +464,7 @@ function camera(s){
  }
  if(s.local){if(view==='cab'||view==='passenger'||view==='interior'||view==='side'||view==='platform'){eye[1]+=.42;aim[1]+=.42}if(view==='track'){eye[1]+=.42;aim[1]+=.42}}
  const authority=s.local?DrivingGuide.localSignal(s):Route.signalling(s,active);
- return {state:s,active,view,eye,aim,weather:opts.weather,pantograph:replay||!s.journey?1:powerPrep?.amount??1,inside:['passenger','interior'].includes(view),stationOps:!replay&&stationSession?.snapshot()||null,fov:fov*rig.field,look,lite,traffic:trafficAt(s),light:rig.lamps[active],authority,move,onPoints}
+ return {state:s,active,view,eye,aim,platformStation,platformYaw:rig.yaw,platformTilt:rig.tilt,weather:opts.weather,pantograph:replay||!s.journey?1:powerPrep?.amount??1,inside:['passenger','interior'].includes(view),stationOps:!replay&&stationSession?.snapshot()||null,fov:fov*rig.field,look,lite,traffic:trafficAt(s,!!routePlan?.fixed),light:rig.lamps[active],authority,move,onPoints}
 }
 function cue(s){
  let car=s[active],d=s.vb.s-s.gj.s;
@@ -470,39 +506,62 @@ function trackDiagram(s,guests){
  path(s.gj.s-s.gj.length,s.gj.s,loop,'#ff7459',12);
  g.fillStyle='#fff';g.beginPath();g.arc(X(s[active].s),active==='vb'?61:loop(s.gj.s),7,0,Math.PI*2);g.fill()
 }
+let drawAverage=24,frameBudget=1,budgetFrames=0;
+let motionSample=null,motionReport=null;
+function measureMotion(visual,now){
+ const key=visual.active+':'+visual.view,at=visual.state[visual.active].s;
+ const prev=motionSample;
+ if(!prev||prev.key!==key||now-prev.now>2500||at<prev.at){motionSample={key,at,now,frames:0};motionReport=null;return}
+ prev.frames++;
+ const seconds=(now-prev.now)/1000;
+ if(seconds>=1.25){motionReport={fps:prev.frames/seconds,mps:(at-prev.at)/seconds,shown:visual.state[visual.active].v};motionSample={key,at,now,frames:0}}
+}
+function renderingReport(){
+ if(!motionReport)return '';
+ const fps=Math.round(motionReport.fps),world=Math.round(motionReport.mps*3.6);
+ return '<p class="fine">Rendering · '+fps+' FPS · measured scene motion '+world+' km/h (recent average)</p>'
+}
+
 function draw(s){
+ const renderStart=performance.now();
  let car=s[active],signal=car.signal;
  $('cab').hidden=view!=='cab';$('cab').className=(s.local?'local':active)+(rig.wide?' wide':'');
  let F=camera(s);
  lampStatus();
  $('game').classList.toggle('turnedAway',F.look>.36);
  if(F.authority)signal=F.authority.aspect;
- txt('signalDistance',F.authority?shortDist(F.authority.s-car.s):'Open line');
+ txt('signalDistance',F.authority?s.journey?playDist(F.authority.s-car.s):shortDist(F.authority.s-car.s):'Open line');
  $('aspect').classList.toggle('double',signal==='double');
  // As the driver turns to the side window, the controls drop out of their sight line.
  $('cab').style.opacity=1-F.look;
  $('cab').style.transform=F.look>0?'translateY('+(F.look*24)+'%)':'none';
- try{renderer.render(F)}catch(e){if(canvas.dataset.renderer==='canvas')throw e;createGraphics(true);renderer.render(F)}
+ if(s.journey)createGraphics();
+ const visual=replay?F:RouteEdit.visual(F,routePlan);
+ if(s.journey&&!replay)measureMotion(visual,renderStart);
+ try{renderer.setMotionBudget?.(frameBudget);renderer.render(visual)}catch(e){if(canvas.dataset.renderer==='canvas')throw e;console.warn('RailPilot 3D render fallback:',e.message);createGraphics(true);renderer.render(visual)}
+ drawAverage=drawAverage*.9+(performance.now()-renderStart)*.1;
+ if(drawAverage>125){frameBudget=.42}else if(++budgetFrames%8===0){if(drawAverage>36)frameBudget=Math.max(.42,frameBudget-.14);else if(drawAverage<22)frameBudget=Math.min(1,frameBudget+.025)}canvas.dataset.renderMs=drawAverage.toFixed(1);canvas.dataset.groundScale=frameBudget.toFixed(2)
  const ic=$('interiorCanvas');ic.hidden=!F.inside;if(F.inside)window.CoachInterior.draw(ic,F);
- txt('trainName',s.local?'Virar slow local':names[active]);const line=s.journey&&active==='vb'&&Route.km(car.s)<=56?Alignment.lineAt(car.s,s.local?'slow':'express',1):null;
+ txt('trainName',s.local?'Virar limited-stop local':names[active]);const line=s.journey&&active==='vb'&&Route.km(car.s)<=56?Alignment.lineAt(car.s,s.local?'slow':'express',1):null;
  txt('trainNo',line?(s.local?'WR':'20901')+' · LINE '+line:ids[active]);txt('speed',Math.round(car.v*3.6));txt('limit',Math.round(car.limit*3.6));
  $('arc').style.strokeDasharray=clip(car.v*3.6/1.6,0,100)+' 100';
  $('aspect').style.setProperty('--sig',{green:'#6bf8b3',yellow:'#ffd65a',double:'#ffcf33',red:'#ff684c'}[signal]);
  $('aspect').lastElementChild.textContent={green:'Clear',yellow:'Caution',double:'Attention',red:'Stop'}[signal];
- txt('assist',car.auto?'Assisted':'Use assist');$('assist').classList.toggle('manual',!car.auto);
- const p=Math.round(car.power*100),notch=Math.round(car.power*10)*10;
+ txt('assist',window.AutoDrive?.enabled?'Auto Drive':car.auto?'Assisted':'Use assist');$('assist').classList.toggle('manual',!car.auto);
+ const p=Math.round(car.power*100),manualTarget=!car.auto&&Number.isFinite(car.manualSpeed)?car.manualSpeed:null,notch=Math.ceil((manualTarget??selectedSpeed())/20);
  const stationBrake=F.stationOps?.phase==='dispatch'&&stationSession?.brakeHeld;
  const braking=stationBrake||!car.auto&&car.power<0;
- if(!hold&&Number($('power').value)!==notch)$('power').value=notch;
+ $('power').max=Math.ceil(speedTop()/20);if(!hold&&Number($('power').value)!==notch)$('power').value=notch;
  const waitingPower=!replay&&car.needsPower&&!braking&&!s.done&&
    (!s.journey||powerPrep?.ready)&&(F.stationOps?F.stationOps.phase==='dispatch':!s.dwell);
  $('assist').disabled=!!(waitingPower||braking);
  $('assist').title=waitingPower?'Apply power before using assist':braking?'Release the brake first':car.auto?'Take manual control (A)':'Resume assistance (A)';
- const lever=stationBrake?'Brake held':waitingPower?(car.v>.05?'Coast · 0%':'Power 0%'):!braking&&car.v<.015&&car.target<=.1?'Holding':p===0?'Coast':(p<0?'Brake ':'Power ')+Math.abs(p)+'%';
+ const lever=stationBrake?'Brake held':braking?'Brake '+Math.abs(p)+'%':car.auto?'Automatic speed':manualTarget!==null?'Target '+manualTarget+' km/h':waitingPower?'Select speed · Power +':'Select speed · Power +';
  txt('lever',lever);
  $('power').setAttribute('aria-valuetext',lever);
  for(const id of ['coast','neutralDrive']){
-   txt(id,braking?'Release':'Coast');
+   txt(id,'Release brake');
+   $(id).hidden=!braking;
    $(id).classList.toggle('releaseBrake',braking)
  }
  for(const id of ['throttle','moreDrive']){
@@ -517,18 +576,18 @@ function draw(s){
    const profile=layout&&layout.profile(car.s);
    let panel=s.local?Route.nearest(car.s).code+' · SLOW':active==='gj'?(car.s>0&&car.s<1100?'KLV · LOOP':'DOWN MAIN'):F.move?'TURNOUT':!profile?'KLV · MAIN':profile.selected&&Math.abs(layout.x(car.s))>5?profile.code+(profile.platform?' · PF '+profile.platform:' · LOOP'):profile.code+' · MAIN';
    if(line&&!F.move)panel='L'+line+' · '+(s.local?'SLOW':line>4?'EXPRESS':'THROUGH');
-   window.DeskDisplay?.display($('instruments'),F.stationOps?{...s,stationDoor:F.stationOps.door}:s,car,active,signal,F.authority,time,panel,F.light);
+   window.DeskDisplay?.display($('instruments'),F.stationOps?{...s,stationDoor:F.stationOps.door}:s,car,active,signal,visual.compressed&&F.authority?{...F.authority,s:car.s+visual.compressed.map(F.authority.s)-visual.compressed.map(car.s)}:F.authority,time,panel,F.light);
  }
  txt('location',s.local?Route.nearest(car.s).name:s.long&&car.s<-3000?'Saphale':car.s>1120?'Palghar':'Kelve Road');
  txt('cue',cue(s));$('cue').classList.toggle('inReplay',!!replay);
  journeyHud(s,car);
- updatePrepPanel(s);updateStationPanel(s);Conditions.draw(F);DriveHUD.frame(F,hold,!!replay);window.LinePanel?.draw(F);
- if(!replay&&scene==='drive'&&!paused&&s.journey)PlatformPA.frame(F,tripRate);
+ updatePrepPanel(s);updateStationPanel(s);Conditions.draw(F);DriveHUD.frame({...F,visual},hold,!!replay);window.LinePanel?.draw(F);
+ if(!replay&&scene==='drive'&&!paused&&s.journey)PlatformPA.frame(visual,tripRate);
  if(!s.journey||s.canSwitch)trackDiagram(s,F.traffic);
  if(replay){$('scrub').value=s.t;txt('repTime',Math.abs(sim.alongsideTime-s.t)<2?'Slow motion':duration(s.t-replay.min)+' / '+duration(replay.max-replay.min))}
  if(!muted&&!paused&&!replay?.paused){
-   const mixRate=replay?(Math.abs(sim.alongsideTime-s.t)<.8?.27:1):s.journey?tripRate:rate;
-   window.CorridorSound?.frame(F,rolling,passage,platform,hiss,mixRate);
+   const mixRate=replay?(Math.abs(sim.alongsideTime-s.t)<.8?.27:1):s.journey?1:rate;
+   window.CorridorSound?.frame(F,rolling,passage,platform,hiss,mixRate,visual);
    for(const [el,sample] of [[$('horn'),horn],[$('lowHorn'),bass]]){
      if(hornKeys.has(el)&&sample.currentTime>(sim.local?2.85:2.39))sample.currentTime=.86
    }
@@ -536,7 +595,7 @@ function draw(s){
 }
 function tick(now){
  requestAnimationFrame(tick);if(scene!=='drive'||paused)return;
- let dt=clip((now-lastTime)/1000,0,1);lastTime=now;
+ let dt=clip((now-lastTime)/1000,0,2.5);lastTime=now;
  if(replay?.paused&&!dirty)return;
  if(replay){
  if(!replay.paused){const distance=Math.abs(sim.alongsideTime-replay.t);replay.t+=dt*(distance<.8?.27:distance<2?.6:1)}
@@ -571,7 +630,7 @@ addEventListener('keydown',e=>{
  else if(replay){if(e.code==='Space')playReplay()}
  else if(e.code==='Space'||k==='n')honk(true,k==='n');
  else if(k==='x')$('urgent').click();else if(k==='-')$('ease').click();else if(k==='+'||k==='=')inc(1);else if(k==='a')$('assist').click();else if(k==='f')changeRate();
- else if(k==='arrowup'||k==='arrowright'||k==='w')inc(1);else if(k==='arrowdown'||k==='arrowleft'||k==='b')inc(-1);else if(k==='0')$('coast').click()
+ else if(k==='arrowup'||k==='arrowright'||k==='w')inc(1);else if(k==='arrowdown'||k==='arrowleft')speedStep(-1);else if(k==='b')inc(-1);else if(k==='0')$('coast').click()
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scene==='drive'&&!paused)pause()});
 

@@ -37,5 +37,36 @@ function localSignal(s){
  return s.vb.s<=last&&!s.dwell&&!s.done?{s:last,aspect:'green'}:
    {s:LocalLine.stops[s.next].s+43,aspect:s.vb.signal};
 }
-window.DrivingGuide={next,limits,localSignal};
+function localApproach(s){
+ if(!s.journey||s.done||s.dwell||s.canSwitch)return null;
+ const v=s.vb,station=(s.local?LocalLine.stops:Route.stops)[s.next];
+ const stop=Number.isFinite(s.gate)&&s.gate<station.s?{s:s.gate,name:'Dadar red signal'}:station;
+ const gap=Math.max(0,stop.s-v.s),boards=(s.local?LocalLine:Journey).boards;
+ const board=boards.find(b=>b.s>v.s+.01&&Math.abs(b.limit-v.limit)>.015);
+ const service=s.local?s.serviceBrake:.635,braking=s.local?s.brakeDistance:v.v*1.6+v.v*v.v/(2*service);
+ const safe=Math.max(0,Math.sqrt(Math.max(0,2*service*(gap-2)))-(s.local?0:1.02));
+ const stopWarning=gap<Math.max(90,braking+v.v*5);
+ const reduction=board&&board.limit<v.limit;
+ const zoneBrake=reduction?Math.max(0,braking-board.limit**2/(2*service))+35:0;
+ const zoneWarning=reduction&&board.s-v.s<=zoneBrake+Math.max(90,v.v*5);
+ return {stop:stop.name,s:stop.s,gap,target:Math.round(Math.min(v.limit,safe)*3.6),stopWarning,
+  board:board?{gap:board.s-v.s,limit:Math.round(board.limit*3.6),warning:!!zoneWarning}:null};
+}
+// A world-space stop marker anchored to the same front-of-train chainage as physics.
+function projectStop(f,s,w,h){
+ if(f.view!=='cab'||f.look>.22)return null;
+ const local=f.state?.local??true;
+ const g=f.compressed,chain=g?g.map(s):s;
+ const path=local?(g?.local||LocalLine).road:(g?.align||Alignment).x;
+ const p=[path(chain),local?.49:.07,-chain],eye=f.eye;
+ const normal=a=>{const len=Math.hypot(...a);return a.map(x=>x/len)};
+ const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0);
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const forward=normal(f.aim.map((x,i)=>x-eye[i])),right=normal(cross(forward,[0,1,0])),up=cross(right,forward);
+ const delta=p.map((x,i)=>x-eye[i]),z=dot(delta,forward);
+ if(z<3)return null;
+ const scale=h/2/Math.tan(f.fov*Math.PI/360),x=w/2+dot(delta,right)*scale/z,y=h/2-dot(delta,up)*scale/z;
+ return x>20&&x<w-20&&y>90&&y<h*.82?{x,y}:null;
+}
+window.DrivingGuide={next,limits,localSignal,localApproach,journeyApproach:localApproach,projectStop};
 })();

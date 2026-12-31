@@ -6,7 +6,7 @@
 (() => {
  'use strict';
  const HZ=60,DT=1/HZ;
- const VB={length:384,line:130/3.6,traction:.78,service:.69,brake:1.02,jerk:.60,lag:1.6};
+ const VB={length:384,line:140/3.6,manualTop:160/3.6,traction:.86,service:.75,brake:1.02,jerk:.66,lag:1.6};
  const GJ={length:453,line:95/3.6,traction:.45,service:.45,brake:.78,jerk:.43,lag:1.8};
  const events=['clearTime','entryTime','alongsideTime','passTime','releaseTime'];
  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -21,11 +21,11 @@
  const sections=[
   [0,40,40],[1.2,65,65],[4.5,90,86],[10,100,92],[20,110,90],[27.5,90,85],[29.255,75,74],[29.6,55,55],
   [30.75,85,78],[33,105,93],[40,110,96],[48,110,92],[53,100,90],[59,115,96],
-  [66,130,95],[73,130,130],[81,130,98],[89,110,95],[99,130,102],[117,120,93],
-  [124,130,106],[140,120,96],[151,130,105],[165,110,93],[168.8,80,70],[169.25,70,69],[169.75,50,50],
+  [66,140,95],[73,140,130],[81,140,98],[89,110,95],[99,140,102],[117,120,93],
+  [124,140,106],[140,120,96],[151,140,105],[165,110,93],[168.8,80,70],[169.25,70,69],[169.75,50,50],
   [170.75,95,70],[176,110,72],[184,105,68],[190,90,62],[192.7,65,60],[193.25,60,60],[193.75,45,45],
-  [194.75,100,93],[196.5,130,117],[206,125,108],[216,130,119],[226,115,108],
-  [230.6,95,90],[232.25,75,74],[232.55,60,60],[233.75,100,91],[235,130,111],[243,115,104],
+  [194.75,100,93],[196.5,140,117],[206,125,108],[216,140,119],[226,115,108],
+  [230.6,95,90],[232.25,75,74],[232.55,60,60],[233.75,100,91],[235,140,111],[243,115,104],
   [251,110,101],[257,95,85],[260.9,70,62],[262.6,45,42]
  ].map(([km,limit,pace])=>({s:Math.round((km-78)*1000),limit:limit/3.6,pace:pace/3.6*scheduleFactor(km)}));
  const approach=(distance,final)=>Math.max(final,Math.sqrt(final*final+1.27*Math.max(0,distance))-1.02);
@@ -88,6 +88,15 @@
    drive(power){
      return (!this.dwell||power===0)&&super.drive(power);
    }
+   // Interactive manual dispatch may leave ahead of the timetable.
+   // This does not advance the clock or bypass a signal/door/brake interlock.
+   releaseStationHold(index){
+     if(this.done||this.brakeHeld||this.vb.v>.001||!Number.isInteger(index))return false;
+     const stop=Route.stops[index];
+     if(!stop||Math.abs(this.vb.s-stop.s)>.02||!Number.isFinite(this.arrivals[index]))return false;
+     if(index===this.next&&this._hold){this._depart();this._boardRoute();return true}
+     return index===this.next-1;
+   }
    _boardRoute(){
      const v=this.vb,x=v.s,n=this.next,stop=Route.stops[n];
      while(this._board+1<sections.length&&x>=sections[this._board+1].s)this._board++;
@@ -116,7 +125,7 @@
      }
      v.target=target;
      v.signal=left<300?'red':left<1600?'yellow':'green';
-     v.v=Math.min(v.v,v.limit);
+     // The posted board must never instantaneously change manual speed.
    }
    _arrive(stop){
      this.arrivals[this.next]=this.t;
@@ -135,6 +144,7 @@
    }
    _tick(){
      this.t=++this._ticks/HZ;
+     if(!this._externalTrafficClock)this.trafficTime=this.t;
      globalThis.dispatchOpposing?.(this,DT);
      if(this._phase===1){
        this._passTick();
@@ -151,7 +161,7 @@
        this._move(vb,VB,gate);
        if(vb.s>=gate||gate-vb.s<1&&vb.v<.018&&vb.target<.02){
          vb.s=gate;vb.v=vb.a=0;
-         if(!this.ddrRelease){this.ddrRelease=this.t+12;if(!vb.auto&&!this.brakeHeld)vb.power=0}
+         if(!this.ddrRelease){this.ddrRelease=this.t+12;if(!vb.auto&&!this.brakeHeld){vb.power=0;delete vb.manualSpeed}}
        }
        this._boardRoute();
        return;
@@ -159,7 +169,7 @@
      this._move(vb,VB,stop.s);
      if(vb.s>=stop.s||stop.s-vb.s<1&&vb.v<.018&&vb.target<.02){
        vb.s=stop.s;
-       this._arrive(stop);
+       delete vb.manualSpeed;this._arrive(stop);
      }
      // Transition to the original passing-loop interlocking with the
      // actual approach speed and controls, without teleporting the player.
@@ -222,7 +232,7 @@
    snapshot(){
      const state=super.snapshot();
      if(!this.arrivals)return state;
-     return {...state,journey:true,upDelay:this.upDelay,upRate:this.upRate,upHold:this.upHold,checked:this.checked,ddrRelease:this.ddrRelease,gate:this.atCheck?gate:null,next:this.next,dwell:this.dwell,arrivals:this.arrivals.slice(),
+     return {...state,journey:true,trafficTime:this.trafficTime??this.t,upDelay:this.upDelay,upRate:this.upRate,upHold:this.upHold,checked:this.checked,ddrRelease:this.ddrRelease,gate:this.atCheck?gate:null,next:this.next,dwell:this.dwell,arrivals:this.arrivals.slice(),
        canSwitch:this.canSwitch,canJump:this.canJump,cruise:this.cruise,encounterStart:this._entered};
    }
    seekReplay(seconds){
@@ -232,7 +242,7 @@
      let j=0;
      while(j+1<tape.length&&tape[j+1][0]<=t)j++;
      const a=tape[j],b=tape[j+1]||a,mix=(t-a[0])/(b[0]-a[0]||1);
-     Object.assign(view,{t,active:a[3]?'gj':'vb',done:false,canSwitch:true,canJump:false,
+     Object.assign(view,{t,trafficTime:t,active:a[3]?'gj':'vb',done:false,canSwitch:true,canJump:false,
        dwell:0,next:2,cruise:VB.line,arrivals:this.arrivals.map((d,i)=>i>=2?null:d)});
      for(const [id,i,length] of [['vb',1,VB.length],['gj',2,GJ.length]]){
        const car=view[id]=unpack(a[i],length);
@@ -254,33 +264,34 @@
    }
    static restore(data){
      const p=data?.point,stops=Route.stops;
-     const validCar=c=>c&&speedKeys.every(k=>Number.isFinite(c[k]))&&signals.includes(c.signal)&&
-        c.v>=0&&c.v<=VB.line+.001&&Math.abs(c.a)<2&&Math.abs(c.power)<=1;
+     const validCar=(c,model)=>c&&speedKeys.every(k=>Number.isFinite(c[k]))&&signals.includes(c.signal)&&
+        c.v>=0&&c.v<=(model.manualTop||model.line)+.001&&Math.abs(c.a)<2&&Math.abs(c.power)<=1;
      const numeric=['ticks','carry','hold','phase','pace','safety','comfort','delay','every','nextSample'];
      if(data?.version!==1||!p||!numeric.every(k=>Number.isFinite(data[k]))||
         !Number.isSafeInteger(data.ticks)||data.ticks<0||data.ticks/HZ!==p.t||
         Math.abs(data.carry)>=1||![0,1,2].includes(data.phase)||
         !Number.isInteger(p.next)||p.next<1||p.next>=stops.length||
         !Array.isArray(p.arrivals)||p.arrivals.length!==stops.length||
-        !validCar(p.vb)||!validCar(p.gj)||p.vb.s<stops[p.next-1].s||p.vb.s>stops[p.next].s||
+        !validCar(p.vb,VB)||!validCar(p.gj,GJ)||p.vb.s<stops[p.next-1].s||p.vb.s>stops[p.next].s||
         !Array.isArray(data.tape)||data.tape.length>640||data.tape.some(a=>!Array.isArray(a)||
         !Number.isFinite(a[0])||![a[1],a[2]].every(c=>Array.isArray(c)&&c.length===9&&c.every(Number.isFinite)))){
        throw new Error('Invalid journey checkpoint');
      }
      const sim=new Journey({delayed:p.delayed,checked:p.checked});
      // Accept checkpoints created before UP crossing reservations.
-     if(Number.isFinite(p.upDelay)&&p.upDelay>=0&&p.upDelay<=p.t+.01&&
+     if(Number.isFinite(p.upDelay)&&p.upDelay>=0&&p.upDelay<=Math.max(p.t,Number.isFinite(p.trafficTime)?p.trafficTime:0)+.01&&
         Number.isFinite(p.upRate)&&p.upRate>=0&&p.upRate<=1){
        sim.upDelay=p.upDelay;sim.upRate=p.upRate;
        sim.upHold=Number.isFinite(p.upHold)?p.upHold:null
      }
      sim.ddrRelease=Number.isFinite(p.ddrRelease)?p.ddrRelease:0;
-     sim.t=p.t;sim._ticks=data.ticks;sim._carry=data.carry;
+     sim.t=p.t;sim.trafficTime=Number.isFinite(p.trafficTime)&&p.trafficTime>=0?p.trafficTime:p.t;sim._ticks=data.ticks;sim._carry=data.carry;
      sim.vb=unpack(pack(p.vb),VB.length);sim.gj=unpack(pack(p.gj),GJ.length);
      // Replay samples intentionally omit control locks. Restore them from
      // the live checkpoint and default older manual-neutral saves to safe.
      for(const id of ['vb','gj']){
        const car=sim[id];
+       if(!car.auto&&car.power>=0&&Number.isFinite(p[id].manualSpeed))car.manualSpeed=clamp(p[id].manualSpeed,0,id==='vb'?160:95);
        if(!car.auto&&car.power===0){
          car.needsPower=p[id].needsPower!==false;
          car.a=Math.min(0,car.a)

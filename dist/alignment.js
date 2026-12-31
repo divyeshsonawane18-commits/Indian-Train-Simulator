@@ -23,6 +23,10 @@
 window.Alignment=(()=>{
  const R=window.Route;
  const catalogue={
+   CCG: [18.934886,72.827164,4],
+   MEL: [18.944,72.823,4],
+   CYR: [18.951,72.818,4],
+   GTR: [18.963,72.815,4],
    MMCT: [18.9697,72.8194,9],
    MX: [18.9825,72.82417,5],
    PL: [18.99528,72.83,5],
@@ -94,7 +98,7 @@ window.Alignment=(()=>{
  const stations=R.places.map(p=>{
    const code=p.code,[lat,lon,tracks]=catalogue[code],selected=!!calls[code];
    const platform=numbers[code]||through[code]||'';
-   const kind=code==='MMCT'?'terminal':junction.has(code)?'junction':suburbanHub.has(code)?'suburban hub':hubs.has(code)?'intercity':p.km<=56?'suburban':tracks>2?'wayside':'rural';
+   const kind=['CCG','MMCT'].includes(code)?'terminal':junction.has(code)?'junction':suburbanHub.has(code)?'suburban hub':hubs.has(code)?'intercity':p.km<=56?'suburban':tracks>2?'wayside':'rural';
    const branch=selected||westRoad.has(code);
    const role=code==='MMCT'?'Terminal departure':selected?'Platform road':code==='ST'?'Down main arrival':code==='KLV'?'Down main · Common loop':branch?'Through road':p.km<56?'Fast line':'Down main';
    const a=byCode[code]={...p,lat,lon,tracks,platform,kind,role,selected,branch};
@@ -145,6 +149,7 @@ window.Alignment=(()=>{
    turnouts[1]=sixLine?opp:{code:'KHAR',from:K-1060,to:K-480,label:'Khar · Additional running lines'};
  }
  function runningCount(s){
+   if(s<byCode.MMCT.s-500)return 4;
    if(s>byCode.VR.s+1800)return 2;
    if(s>=B+790)return 4;
    if(s>=B+360)return 5;

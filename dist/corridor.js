@@ -9,13 +9,13 @@
  // Sub-minute timing, additional workings, turnbacks and headways are simulated.
  // Direct evaluation of elapsed time preserves all positions across replays.
  const localStops=Route.places.filter(q=>q.km<=56);
- const slowMinutes=[18,21,24,27,29,31,34,38,41,43,46,51,54,57,59,63,66,73,78,83,88,94,99,104,110];
+ const slowMinutes=[6,9,12,15,18,21,24,27,29,31,34,38,41,43,46,51,54,57,59,63,66,73,78,83,88,94,99,104,110];
  const fastMinutes={VR:-75,NSP:-69,BSR:-63,NIG:-59,BYR:-53,MIRA:-48,DIC:-44,
-   BVI:-39,ADH:-22,BA:-12,DDR:-6,MMCT:1};
- function service(id,x,dir,depart,interval){
+   BVI:-39,ADH:-22,BA:-12,DDR:-6,MMCT:1,CCG:13};
+ function service(id,x,dir,depart,interval,options={}){
    const acc=.79,dec=.87,inverse=.5/acc+.5/dec,span=264;
    const calls=localStops.map((p,i)=>({
-     name:p.name,s:p.s+(dir===1?-20:-336),dep:depart(p,i)*60
+     name:p.name,s:p.s+(id==="expressUp"?20:dir===1?-20:-336),dep:depart(p,i)*60
    })).filter(q=>Number.isFinite(q.dep));
    if(dir<0)calls.reverse();
    // Separate traction, cruise and braking phases. Solve for the peak
@@ -29,6 +29,7 @@
    }
    const first=calls[0],last=calls[calls.length-1];
    function position(t){
+     if(id==="expressUp"&&t>last.dep)return {s:last.s-dir*0,v:0,at:last.name};
      if(t<first.arr||t>last.dep){
        // Leads into the terminal sidings / adjoining line. No respawns in sight.
        const entry=t<first.arr,q=entry?first:last,a=entry?dec:acc;
@@ -55,7 +56,7 @@
      const p=position(time-lo*interval),q=position(time-hi*interval);
      const n=Math.abs(p.s-target)<Math.abs(q.s-target)?lo:hi,r=n===lo?p:q;
      // Later north-originating services on the UP fast pair are intercity trains.
-     const express=id==='expressDown'||id==='up'&&(n>=17||n%4===1),count=express?19:12;
+     const express=id==='expressDown'||id==='expressUp'||!options.local&&id==='up'&&(n>=17||n%4===1),count=express?19:12;
      const family=express?'express':id==='up'||id==='fastDown'?'fast':'slow';
      return {...r,kind:express?'gj':'emu',id,dir,family,x:x??upX(r.s),count,length:express?453:span,
        working:n,destination:express?(dir===1?'Surat':'Mumbai Central'):dir===1?'Virar':'Churchgate'}
@@ -63,7 +64,11 @@
  }
  const downLocal=service('dfcDown',-22,1,(_,i)=>slowMinutes[i],540);
  const upLocal=service('dfcUp',-15.6,-1,(_,i)=>25-slowMinutes[i],540);
+ const limitedDown=service('dfcDown',-22,1,p=>21-fastMinutes[p.code],540);
+ const limitedUp=service('dfcUp',-15.6,-1,p=>fastMinutes[p.code],540);
  const upFast=service('up',null,-1,p=>fastMinutes[p.code],550);
+ const suburbanUp=service('up',null,-1,p=>fastMinutes[p.code],550,{local:true});
+ const intercityUp=service('expressUp',null,-1,p=>({VR:-75,BVI:-39,MMCT:1})[p.code],2200);
  // A fast working and a through express pass the local at different times.
  // These departures are simulated. Through workings use long express stops,
  // and no extra train is spawned on a route already occupied by the player.
@@ -95,7 +100,7 @@
  // timetable path, including a station call just beyond the turnout.
  window.dispatchOpposing=(journey,dt)=>{
    if(!window.Alignment)return;
-   const {vb,t}=journey;
+   const {vb}=journey,t=journey.trafficTime??journey.t;
    if(journey.upHold!==null&&vb.s-vb.length>journey.upHold+20)journey.upHold=null;
    if(journey.upHold===null&&vb.s> -76000&&vb.s< -46000){
      for(let i=0;i<3;i++){
@@ -112,10 +117,11 @@
    journey.upRate=Math.max(0,Math.min(1,rate));
    journey.upDelay+=dt*(1-journey.upRate)
  };
- window.trafficAt=S=>{
+ window.trafficAt=(S,fixed=false)=>{
    if(S.journey){
-     const at=S.vb.s,time=S.t,out=[];
-     const approaching=upFast(at,time-(S.upDelay||0));
+     const at=S.vb.s,time=S.trafficTime??S.t,out=[];
+     const approaching=(fixed?suburbanUp:upFast)(at,time-(S.upDelay||0));
+     if(fixed&&at< -19000){const e=intercityUp(at,time-(S.upDelay||0));if(e.s>=Route.stops[0].s&&e.s< -19000)out.push(routeActor(e));}
      approaching.v*=S.upRate??1;
      const express=S.local?expressDown(at,time):null;
      // On the single southern STA road, only reserve a southbound working
@@ -123,7 +129,7 @@
      // ordinary up fast road for the remainder of the conflicting slot.
      const shared=S.local&&approaching.family==='express'&&
        approaching.working%4===1;
-     if(approaching.s>=-79700&&approaching.s<186700)out.push(routeActor(approaching,shared));
+     if(approaching.s>=-82800&&approaching.s<186700)out.push(routeActor(approaching,shared));
      // Local tracks end in the Virar area. The independent freight tracks
      // come alongside farther north. Leave a sight buffer in between.
      if(at< -19000){
@@ -131,13 +137,13 @@
        // Fast and express paths alternate after the junction. Do not
        // dispatch either from behind a user-driven express on track 3.
        if(S.local){
-         if(express.s>-79700&&express.s< -20000)out.push(routeActor(express));
-         if(fast.s>-79700&&fast.s< -20000)
+         if(express.s>-82800&&express.s< -20000)out.push(routeActor(express));
+         if(fast.s>-82800&&fast.s< -20000)
            out.push(routeActor(fast))
        }
-       for(const get of (S.local?[upLocal]:[downLocal,upLocal])){
+       for(const get of (fixed?(S.local?[limitedUp]:[limitedDown,limitedUp]):S.local?[upLocal]:[downLocal,upLocal])){
          const a=get(at,time);
-         if(a.s>-79700&&a.s< -20000&&(!window.Alignment||Alignment.outer(a.s)==='local'))out.push(routeActor(a))
+         if(a.s>-82800&&a.s< -20000&&(!window.Alignment||Alignment.outer(a.s)==='local'))out.push(routeActor(a))
        }
      }else{
        function goods(id,x,dir,v,start,interval){

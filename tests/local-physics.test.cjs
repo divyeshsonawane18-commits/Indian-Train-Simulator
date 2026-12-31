@@ -51,10 +51,10 @@ for(const weather of ['clear','rain'])for(const manual of [false,true]){
   }
  }
  const label=weather+(manual?' supervised':' assisted');
- check(train.done&&calls===24,label+' all 24 arrivals');
+ check(train.done&&calls===28,label+' all 28 arrivals');
  check(peakFinal<.04&&stopError<.02,label+' smooth marker stop');
  check(!backwards&&peakChange<.032,label+' continuous speed');
- check(peakExcess<.005,label+' speed envelope including lower boards '+peakExcess);
+ check(manual?peakExcess>5:peakExcess<.005,label+' manual freedom / auto speed envelope '+peakExcess);
  check(train.snapshot().brakeDistance===0,label+' stopped guide');
  if(manual){
   check(train.interventions>0&&train.score<100,label+' safety intervention counted');

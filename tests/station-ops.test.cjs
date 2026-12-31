@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('p
 global.window=global;for(const f of ['route','alignment','sim','journey','pacing','station-ops'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../dist/',f+'.js'),'utf8'),{filename:f});
 let sim=new Journey(),ops=new StationOps(),visits=[],check=0;
 function ok(v,msg){assert(v,msg);check++}
-ok(Route.places.length===57,'places');ok(Route.bridges.length===10,'bridges');ok(Alignment.moves.length===9,'moves');
+ok(Route.places.length===61,'places');ok(Route.bridges.length===10,'bridges');ok(Alignment.moves.length===9,'moves');
 function operate(){
  const c=ops.call,at=sim.vb.s,time=sim.t;
  ok(sim.vb.v===0,'stopped');ok(ops.close()===false,'close before open locked');ok(ops.dispatch()===false,'dispatch before door locked');

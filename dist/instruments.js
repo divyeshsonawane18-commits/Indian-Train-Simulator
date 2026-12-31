@@ -47,9 +47,9 @@
    if(!el||!el.getContext)return;
    if(!g)g=el.getContext('2d');if(!g)return;
    const doors=s.stationDoor!=null?s.stationDoor>0:!!s.dwell;
-   const kph=car.v*3.6,limit=Math.round(car.limit*3.6),pct=Math.round(car.power*100);
+   const kph=car.v*3.6,limit=Math.round(car.limit*3.6),pct=Math.round(car.power*100),selected=!car.auto&&Number.isFinite(car.manualSpeed)?car.manualSpeed:null;
    const distance=post?Math.max(0,Math.round(post.s-car.s)):null;
-   const key=[innerWidth,innerHeight,Math.round(kph*3),limit,pct,id,s.local,aspect,clock,distance,zone,light,car.auto,car.protected,doors].join('/');
+   const key=[innerWidth,innerHeight,Math.round(kph*3),limit,pct,selected,id,s.local,aspect,clock,distance,zone,light,car.auto,car.protected,doors].join('/');
    if(key===previous)return;
    previous=key;
    const classic=id==='gj',ink=classic?'#ffd393':C;
@@ -68,8 +68,8 @@
      label(name,84,165,name.length>7?36:44,color);
      label(range,163,263,54,white,'center',710);
      label(clock,839,51,compact?47:42,ink,'center');
-     label(doors?'DOORS':pct<0?'BRAKE':pct>0?'POWER':'COAST',844,138,43,pct<0?warn:ink,'center');
-     label(doors?'OPEN':Math.abs(pct)+'%',844,206,55,pct<0?warn:ink,'center',700);
+     label(doors?'DOORS':pct<0?'BRAKE':selected!==null?'TARGET':pct>0?'POWER':'READY',844,138,43,pct<0?warn:ink,'center');
+     label(doors?'OPEN':selected!==null?selected+' km/h':Math.abs(pct)+'%',844,206,55,pct<0?warn:ink,'center',700);
      label(zone,844,300,zone.length>10?31:40,white,'center');
      speedometer(kph,limit,classic,shape,true);
      el.setAttribute('aria-label',Math.round(kph)+' km/h · '+name+' · Limit '+limit+' · '+zone);
@@ -86,10 +86,10 @@
    rect(12,285,304,57,'#13323b');
    label(car.auto?'ASSISTED':car.protected?'PROTECTION':'MANUAL',164,315,30,car.auto?lime:amber,'center',700);
    speedometer(kph,limit,classic,shape,false);
-   const action=doors?'DOORS':pct<0?'BRAKE':pct>0?'POWER':'COAST';
+   const action=doors?'DOORS':pct<0?'BRAKE':selected!==null?'TARGET':pct>0?'POWER':'READY';
    const col=pct<0?warn:ink;
    label(action,704,107,29,col);
-   label(doors?'OPEN':Math.abs(pct)+'%',968,108,35,col,'right');
+   label(doors?'OPEN':selected!==null?selected+' km/h':Math.abs(pct)+'%',968,108,35,col,'right');
    rect(706,141,262,20,'#344c54');rect(837,141,hex(pct/100)*131,20,pct<0?warn:lime);rect(835,136,4,30,white);
    label('LIGHTS',704,206,27,grey);label(['OFF','DIM','HIGH'][light],969,206,29,light?amber:grey,'right');
    line(704,244,969,244,2,'#4d7076');

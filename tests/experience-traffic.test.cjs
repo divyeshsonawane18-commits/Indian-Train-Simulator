@@ -1,0 +1,31 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');global.window=global;global.Image=class{set src(v){this.onerror?.()}};
+for(const f of ['route','alignment','sim','journey','local','corridor','station-ops','power-prep','auto-drive','route-edit'])require('../dist/'+f+'.js');
+for(const Type of [Journey,LocalJourney])for(const pace of ['real','four','standard','sixteen','thirtytwo']){
+ const sim=new Type(),startT=sim.t,startS=sim.vb.s,prep=new PowerPrep(null,true),plan=RouteEdit.plan(sim,pace);
+ const actor=s=>trafficAt(s).find(a=>a.id==='dfcUp');
+ const start=actor(sim.snapshot());
+ assert(start,'visible parallel local exists at '+Type.name);
+ RouteEdit.step(sim,null,prep,plan,.75,false,()=>{});
+ const end=actor(sim.snapshot());
+ assert.equal(sim.t,startT,'player clock remains held in prep');
+ assert.equal(sim.vb.s,startS);
+ assert(Math.abs(sim.trafficTime-startT-.75*plan.rate)<1e-7);
+ assert(end&&end.working===start.working&&Math.abs(end.s-start.s)>0,'parallel local moves before power-up');
+ const restored=Type.restore(sim.serialize());
+ assert.equal(restored.trafficTime,sim.trafficTime,'save keeps traffic clock');
+ assert.deepEqual(trafficAt(restored.snapshot()),trafficAt(sim.snapshot()),'same traffic after resume');
+ const op=new StationOps(null,sim.local?28:5);op.detect(sim.snapshot());
+ const ready=new PowerPrep({phase:'ready'},true);
+ assert(op.active,'origin station operation');
+ const before=sim.trafficTime;
+ RouteEdit.step(sim,op,ready,plan,.25,false,()=>{});
+ assert(sim.trafficTime>before&&sim.vb.s===startS,'clock advances during station operation');
+}
+const js=fs.readFileSync(require.resolve('../dist/beta.js'),'utf8'),app=fs.readFileSync(require.resolve('../dist/app.js'),'utf8'),html=fs.readFileSync(require.resolve('../dist/index.html'),'utf8');
+assert(!js.includes('function chooseExperience')&&!js.includes('data-pace='));
+assert(app.includes("if(opts.route)opts.pace='journey'"));
+assert(!app.includes('force||compact||'));
+assert(app.includes('createWorld(canvas,lite,compact)'));
+assert(!html.includes('id="quickPace"'));
+console.log('10 independent traffic clocks, resume continuity, and single journey UI verified');
